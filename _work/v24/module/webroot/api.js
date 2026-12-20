@@ -34,7 +34,23 @@
     'record-read': Object.freeze({ kind: 'read', timeout: 6000, args: Object.freeze(['tail']) }),
     'logs-read': Object.freeze({ kind: 'read', timeout: 6000, args: Object.freeze([]) }),
     'snapshot': Object.freeze({ kind: 'read', timeout: 6000, args: Object.freeze([]) }),
-    'stream-abort': Object.freeze({ kind: 'read', timeout: 6000, args: Object.freeze(['streamId']) })
+    'stream-abort': Object.freeze({ kind: 'read', timeout: 6000, args: Object.freeze(['streamId']) }),
+    'governor-status': Object.freeze({ kind: 'read', timeout: 6000, args: Object.freeze([]) }),
+    'decision-status': Object.freeze({ kind: 'read', timeout: 6000, args: Object.freeze([]) }),
+    'rules-status': Object.freeze({ kind: 'read', timeout: 6000, args: Object.freeze([]) }),
+    'rules-save': Object.freeze({ kind: 'write', timeout: 10000, args: Object.freeze(['jsonb64']) }),
+    'rules-clear': Object.freeze({ kind: 'write', timeout: 10000, args: Object.freeze([]) }),
+    'dev-status': Object.freeze({ kind: 'read', timeout: 6000, args: Object.freeze([]) }),
+    'dev-profiles': Object.freeze({ kind: 'read', timeout: 6000, args: Object.freeze([]) }),
+    'dev-save': Object.freeze({ kind: 'write', timeout: 10000, args: Object.freeze(['jsonb64']) }),
+    'dev-trial': Object.freeze({ kind: 'write', timeout: 10000, args: Object.freeze(['jsonb64']) }),
+    'dev-lock': Object.freeze({ kind: 'write', timeout: 10000, args: Object.freeze(['jsonb64']) }),
+    'dev-restore': Object.freeze({ kind: 'write', timeout: 10000, args: Object.freeze([]) }),
+    'dev-on': Object.freeze({ kind: 'write', timeout: 10000, args: Object.freeze([]) }),
+    'manage-status': Object.freeze({ kind: 'read', timeout: 6000, args: Object.freeze([]) }),
+    'manage-off': Object.freeze({ kind: 'write', timeout: 10000, args: Object.freeze([]) }),
+    'manage-on': Object.freeze({ kind: 'write', timeout: 10000, args: Object.freeze([]) }),
+    'compat-notice': Object.freeze({ kind: 'read', timeout: 6000, args: Object.freeze([]) })
   });
 
   function validatePackage(value) {
@@ -43,6 +59,14 @@
 
   function isMode(value) {
     return typeof value === 'string' && MODES.indexOf(value) !== -1;
+  }
+
+  // JSON->base64url for the fixed b64 argv slots. No JSON text ever reaches
+  // a shell grammar: the backend decodes only this alphabet and json.loads.
+  function encodeJsonArg(value) {
+    const text = JSON.stringify(value);
+    if (typeof text !== 'string' || text.length > 60000) throw new HpApiError('参数过大', 'BAD_ARG');
+    return btoa(unescape(encodeURIComponent(text))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   }
 
   function normalizeArg(kind, value) {
@@ -78,6 +102,12 @@
     if (kind === 'streamId') {
       if (typeof value !== 'string' || !/^hp-stream-[0-9]{1,12}-[0-9]{1,12}$/.test(value)) {
         throw new HpApiError('无效的流标识', 'BAD_STREAM');
+      }
+      return value;
+    }
+    if (kind === 'jsonb64') {
+      if (typeof value !== 'string' || !/^[A-Za-z0-9_-]{1,87382}$/.test(value)) {
+        throw new HpApiError('无效的 JSON 参数', 'BAD_ARG');
       }
       return value;
     }
@@ -428,6 +458,22 @@
     recordStatus: function () { return call('record-status', []); },
     recordRead: function (tail) { return call('record-read', [tail === undefined ? 60 : tail]); },
     logsRead: function () { return call('logs-read', []); },
+    governorStatus: function () { return call('governor-status', []); },
+    decisionStatus: function () { return call('decision-status', []); },
+    rulesStatus: function () { return call('rules-status', []); },
+    rulesSave: function (doc) { return call('rules-save', [encodeJsonArg(doc)]); },
+    rulesClear: function () { return call('rules-clear', []); },
+    devStatus: function () { return call('dev-status', []); },
+    devProfiles: function () { return call('dev-profiles', []); },
+    devSave: function (profile) { return call('dev-save', [encodeJsonArg(profile)]); },
+    devTrial: function (profile, meta) { return call('dev-trial', [encodeJsonArg(Object.assign({ profile: profile }, meta || {}))]); },
+    devLock: function (id) { return call('dev-lock', [encodeJsonArg({ id: id })]); },
+    devRestore: function () { return call('dev-restore', []); },
+    devOn: function () { return call('dev-on', []); },
+    manageStatus: function () { return call('manage-status', []); },
+    manageOff: function () { return call('manage-off', []); },
+    manageOn: function () { return call('manage-on', []); },
+    compatNotice: function () { return call('compat-notice', []); },
     snapshot: snapshot,
     invokeRaw: invokeRaw,
     openStateStream: openStateStream,
@@ -442,6 +488,7 @@
     COMMANDS: COMMANDS,
     validatePackage: validatePackage,
     isMode: isMode,
+    encodeJsonArg: encodeJsonArg,
     normalizeArg: normalizeArg,
     buildCommand: buildCommand,
     normalizeExecResult: normalizeExecResult,

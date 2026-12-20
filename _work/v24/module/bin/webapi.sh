@@ -319,7 +319,7 @@ stream_emit_snapshot() {
   fi
   STREAM_SEQ=$((STREAM_SEQ + 1))
   printf '{"v":1,"type":"snapshot","seq":%s,"stream":"%s","rev":%s,"generatedAtMs":%s,"uptimeMs":%s,"reason":"%s","modesDigest":%s,%s}\n' \
-    "$STREAM_SEQ" "$STREAM_ID" "$SNAP_REV" "$SNAP_GENERATED_AT_MS" "$SNAP_UPTIME_MS" "$reason" "$digest_json" "$SNAP_FIELDS"
+    "$STREAM_SEQ" "$STREAM_ID" "$SNAP_REV" "$SNAP_GENERATED_AT_MS" "$SNAP_UPTIME_MS" "$reason" "$digest_json" "$SNAP_FIELDS$SNAP_V242_FIELDS"
 }
 
 stream_run() {
@@ -779,6 +779,90 @@ case "$cmd" in
         printf "]}\n"
       }
     '
+    ;;
+
+  # ---- v2.4.2 read-only observability (08 §8 / §13.2) ----
+  governor-status)
+    [ "$#" -eq 0 ] || fail E_USAGE "governor-status 不接受参数" 2
+    out=$(/system/bin/sh "$LIVE/bin/v242/governor.sh" status 2>/dev/null)
+    [ -n "$out" ] || out='{"schema":1,"enabled":false,"level":0,"ceiling":"pedestal","reason":"never"}'
+    printf '%s\n' "$out"
+    ;;
+  decision-status)
+    [ "$#" -eq 0 ] || fail E_USAGE "decision-status 不接受参数" 2
+    if [ -s "$STATE/decision.json" ]; then cat "$STATE/decision.json"; else printf '%s\n' '{"schema":1,"seq":0,"desired":{"mode":"unknown","source":"global"},"governor":{"level":0,"ceiling":"pedestal","effective":"unknown"},"backend":"native","apply":{"ok":false}}'; fi
+    ;;
+  rules-status)
+    [ "$#" -eq 0 ] || fail E_USAGE "rules-status 不接受参数" 2
+    if [ -r "$LIVE/config/user-rules.json" ]; then printf '%s\n' '{"ok":true,"rules":'; cat "$LIVE/config/user-rules.json"; printf '}\n'; else printf '%s\n' '{"ok":true,"rules":null}'; fi
+    ;;
+  dev-status)
+    [ "$#" -eq 0 ] || fail E_USAGE "dev-status 不接受参数" 2
+    if [ -s "$STATE/dev-trial.json" ]; then printf '{"ok":true,"trial":true,"detail":'; cat "$STATE/dev-trial.json"; printf '}\n'; else printf '%s\n' '{"ok":true,"trial":false,"detail":null}'; fi
+    ;;
+  manage-status)
+    [ "$#" -eq 0 ] || fail E_USAGE "manage-status 不接受参数" 2
+    mm=$(/system/bin/sh "$LIVE/bin/v242/manage.sh" manage-status 2>/dev/null | tr '\n' ' ')
+    printf '{"ok":true,"action":"manage-status","detail":%s}\n' "$(json_quote "$mm")"
+    ;;
+  manage-off)
+    [ "$#" -eq 0 ] || fail E_USAGE "manage-off 不接受参数" 2
+    acquire_write_lock
+    /system/bin/sh "$LIVE/bin/v242/manage.sh" manage-off >/dev/null 2>&1 || fail E_APPLY "退出托管失败" 1
+    printf '%s\n' '{"ok":true,"action":"manage-off"}'
+    ;;
+  manage-on)
+    [ "$#" -eq 0 ] || fail E_USAGE "manage-on 不接受参数" 2
+    acquire_write_lock
+    /system/bin/sh "$LIVE/bin/v242/manage.sh" manage-on >/dev/null 2>&1 || fail E_APPLY "恢复托管失败" 1
+    printf '%s\n' '{"ok":true,"action":"manage-on"}'
+    ;;
+  dev-on)
+    [ "$#" -eq 0 ] || fail E_USAGE "dev-on 不接受参数" 2
+    acquire_write_lock
+    [ -f "$LIVE/config/v242.conf" ] || fail E_BACKEND "缺少 v242.conf" 1
+    sed -i 's/^DEV_MODE=.*/DEV_MODE=1/' "$LIVE/config/v242.conf" 2>/dev/null || fail E_APPLY "启用开发者模式失败" 1
+    printf '%s\n' '{"ok":true,"action":"dev-on","dev":true}'
+    ;;
+
+  # ---- v2.4.2 WebUI write-side actions (fixed argv; never a shell string) ----
+  rules-save)
+    [ "$#" -eq 1 ] || fail E_USAGE "rules-save 需要 1 个 base64 JSON 参数" 2
+    acquire_write_lock
+    HP_LIVE="$LIVE" python3 "$LIVE/tools/v242_webui_admin.py" rules-save "$1" --live "$LIVE" || exit $?
+    ;;
+  rules-clear)
+    [ "$#" -eq 0 ] || fail E_USAGE "rules-clear 不接受参数" 2
+    acquire_write_lock
+    HP_LIVE="$LIVE" python3 "$LIVE/tools/v242_webui_admin.py" rules-clear --live "$LIVE" || exit $?
+    ;;
+  dev-profiles)
+    [ "$#" -eq 0 ] || fail E_USAGE "dev-profiles 不接受参数" 2
+    HP_LIVE="$LIVE" python3 "$LIVE/tools/v242_webui_admin.py" dev-profiles --live "$LIVE" || exit $?
+    ;;
+  dev-save)
+    [ "$#" -eq 1 ] || fail E_USAGE "dev-save 需要 1 个 base64 JSON 参数" 2
+    acquire_write_lock
+    HP_LIVE="$LIVE" python3 "$LIVE/tools/v242_webui_admin.py" dev-save "$1" --live "$LIVE" || exit $?
+    ;;
+  dev-trial)
+    [ "$#" -eq 1 ] || fail E_USAGE "dev-trial 需要 1 个 base64 JSON 参数" 2
+    acquire_write_lock
+    HP_LIVE="$LIVE" python3 "$LIVE/tools/v242_webui_admin.py" dev-trial "$1" --live "$LIVE" || exit $?
+    ;;
+  dev-lock)
+    [ "$#" -eq 1 ] || fail E_USAGE "dev-lock 需要 1 个 base64 JSON 参数" 2
+    acquire_write_lock
+    HP_LIVE="$LIVE" python3 "$LIVE/tools/v242_webui_admin.py" dev-lock "$1" --live "$LIVE" || exit $?
+    ;;
+  dev-restore)
+    [ "$#" -eq 0 ] || fail E_USAGE "dev-restore 不接受参数" 2
+    acquire_write_lock
+    HP_LIVE="$LIVE" python3 "$LIVE/tools/v242_webui_admin.py" dev-restore --live "$LIVE" || exit $?
+    ;;
+  compat-notice)
+    [ "$#" -eq 0 ] || fail E_USAGE "compat-notice 不接受参数" 2
+    HP_LIVE="$LIVE" python3 "$LIVE/tools/v242_webui_admin.py" compat-notice --live "$LIVE" || exit $?
     ;;
 
   *)

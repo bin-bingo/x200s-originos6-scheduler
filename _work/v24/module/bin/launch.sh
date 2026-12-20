@@ -113,7 +113,21 @@ rm -rf "$LIVE/state/config.lock" "$LIVE/state/webapi.lock" 2>/dev/null || :
 rm -f "$LIVE/state/ps.fast.signature" "$LIVE/state/thread-mode" "$LIVE/state/bootstrap-mode" "$LIVE/state/bridge-active" "$LIVE/state/camera.lease" "$LIVE/state/camera.active" "$LIVE/state/camera.package" "$LIVE/state/camera.base-mode" "$LIVE/state/camera.eas-applied" "$LIVE/state/camera.repair-limit" "$LIVE/state/camera.constrained" "$LIVE/state/camera.ordinary-since" "$LIVE/state/camera.arbitrating" "$LIVE/state/camera.enter" "$LIVE/state/guard.active" "$LIVE/state/profile-effective" "$LIVE/state/guard.constraints" 2>/dev/null || :
 rmdir "$LIVE/state/supervisor.lock" 2>/dev/null || :
 touch "$LIVE/state/reapply.request"
- printf 'previous=%s current=v2.4.1 forced_reapply=1\n' "$previous_version" > "$LIVE/state/upgrade.migration" 2>/dev/null || :
+ printf 'previous=%s current=v2.4.2 forced_reapply=1\n' "$previous_version" > "$LIVE/state/upgrade.migration" 2>/dev/null || :
+# v2.4.2 §3.4 first-boot migration record (idempotent, never fails install)
+if [ -f "$LIVE/bin/v242/migrate.sh" ]; then /system/bin/sh "$LIVE/bin/v242/migrate.sh" once >/dev/null 2>&1 || :; fi
+# §13.5 hwcap probe at install/start when missing; OTA fingerprint change disables gov+native.
+if [ ! -f "$LIVE/state/hwcap.json" ] && command -v python3 >/dev/null 2>&1 && [ -f "$LIVE/tools/v242_selfcheck.py" ]; then
+ V242_BUILD_FINGERPRINT="$(getprop ro.build.fingerprint 2>/dev/null)" python3 "$LIVE/tools/v242_selfcheck.py" --state-dir "$LIVE/state" >/dev/null 2>&1 || :
+fi
+if [ -f "$LIVE/state/hwcap.json" ]; then
+ curfp="$(getprop ro.build.fingerprint 2>/dev/null)"; oldfp=$(sed -n 's/.*"fingerprint"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$LIVE/state/hwcap.json" 2>/dev/null | head -n1)
+ if [ -n "$oldfp" ] && [ -n "$curfp" ] && [ "$oldfp" != "$curfp" ] && ! grep -q '"accepted"[[:space:]]*:[[:space:]]*true' "$LIVE/state/hwcap.json" 2>/dev/null; then
+  sed -i 's/^GOV_ENABLE=.*/GOV_ENABLE=0/' "$LIVE/config/v242.conf" 2>/dev/null || true
+  sed -i 's/^BACKEND=.*/BACKEND=scene/' "$LIVE/config/v242.conf" 2>/dev/null || true
+  echo "$(date '+%F %T') hwcap fingerprint changed: $oldfp -> $curfp; GOV_ENABLE=0 BACKEND=scene" >> "$LIVE/state/migration.log"
+ fi
+fi
 echo 'Runtime payload SHA256 verified'
 deploy_unlock
 trap - EXIT
@@ -122,4 +136,6 @@ if [ "${2:-start}" = prepare ]; then
   rm -f /data/powercfg.json /data/powercfg.sh
   exit 0
 fi
+# §13.4 launch watchdog (heartbeat >15s or pid dead → restart up to twice → safe mode)
+if [ -f "$LIVE/bin/v242/watchdog.sh" ]; then ( /system/bin/sh "$LIVE/bin/v242/watchdog.sh" >/dev/null 2>&1 & ) || :; fi
 exec /system/bin/sh "$LIVE/bin/controller.sh" start

@@ -37,6 +37,12 @@ downgrade_shutdown() {
 }
 apply_once() {
  echo applying > "$STATE/phase"
+ # v2.4.2 F1: native backend — no Scene deploy path. First tick = first apply.
+ if command -v v242_should_handle >/dev/null 2>&1 && v242_should_handle; then
+  echo guarding > "$STATE/phase"
+  v242_guard_tick || :
+  return 0
+ fi
  rm -f "$STATE/camera.enter" "$STATE/camera.constrained" "$STATE/camera.repair-limit" "$STATE/camera.eas-applied"
  deploy; result=$?
  if [ "$result" = 0 ]; then
@@ -55,6 +61,12 @@ recorder_reconcile() {
 }
 guard_tick() {
  local fg eff
+ # v2.4.2 F1: the native decision chain replaces the whole legacy tick when
+ # BACKEND=native (decision_select -> governor cap -> backend apply -> decision).
+ if command -v v242_should_handle >/dev/null 2>&1 && v242_should_handle; then
+  v242_guard_tick || :
+  return 0
+ fi
  fg=$(hp_foreground_package 2>/dev/null) || fg=""
  hp_camera_lease_tick "$fg" >/dev/null 2>&1 || :
  if hp_screen_off; then
@@ -136,6 +148,10 @@ case "${1:-start}" in
   while ! ready; do sleep 5; done
   next_rec=0
   while [ ! -e "$STATE/stopping" ]; do
+   # v2.4.2 F3: managed off (flag=0) => controller idles read-only, never writes.
+   if [ -f "$LIVE/config/managed.flag" ] && [ "$(cat "$LIVE/config/managed.flag" 2>/dev/null)" = 0 ]; then sleep 5; continue; fi
+   if [ "$(cat "$STATE/managed" 2>/dev/null)" = exiting ]; then sleep 1; continue; fi
+   date +%s > "$STATE/controller.heartbeat" 2>/dev/null || :
    if removed; then
     clean && exit 0
     log 'Cleanup failed; keeping state and retrying'

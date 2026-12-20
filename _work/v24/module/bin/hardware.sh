@@ -171,6 +171,19 @@ runtime_restore() {
     key=$(echo "$node" | tr / _)
     [ ! -r "$STATE/runtime/$key.value" ] || restore_node "$node" || result=1
   done
+  # v2.4.2: a per-boot runtime snapshot can be a stale, already-tuned state
+  # (for example left by v2.4.1 on the same boot).  On release never hand
+  # back a narrowed window as "original": reset the scaling window to the
+  # hardware envelope (cpuinfo_min_freq..cpuinfo_max_freq).
+  for p in /sys/devices/system/cpu/cpufreq/policy*; do
+    [ "$p" = /sys/devices/system/cpu/cpufreq/policy7 ] && [ "$(cat /sys/devices/system/cpu/cpu7/online 2>/dev/null)" = 0 ] && continue
+    [ -r "$p/cpuinfo_min_freq" ] && [ -r "$p/cpuinfo_max_freq" ] || continue
+    read -r hwlo < "$p/cpuinfo_min_freq"
+    read -r hwhi < "$p/cpuinfo_max_freq"
+    chmod u+w "$p/scaling_max_freq" "$p/scaling_min_freq" 2>/dev/null || true
+    echo "$hwhi" > "$p/scaling_max_freq" 2>/dev/null || result=1
+    echo "$hwlo" > "$p/scaling_min_freq" 2>/dev/null || result=1
+  done
   return "$result"
 }
 

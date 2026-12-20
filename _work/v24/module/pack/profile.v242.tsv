@@ -1,0 +1,248 @@
+META	v242-tsv-v1	230	52c7324cbf5d524664bb6b52bfc229e21e1890e0f44326decf540762ef057ba9	20
+ALIAS	max_cpus_cpu7	/sys/devices/system/cpu/cpu7/core_ctl/max_cpus
+ALIAS	min_cpus_cpu7	/sys/devices/system/cpu/cpu7/core_ctl/min_cpus
+ALIAS	ddr_freq_min	/sys/class/devfreq/mtk-dvfsrc-devfreq/min_freq
+ALIAS	ddr_freq_cust	/sys/class/devfreq/mtk-dvfsrc-devfreq/userspace/set_freq
+ALIAS	ged_kpi	/sys/module/sspm_v3/holders/ged/parameters/is_GED_KPI_enabled
+ALIAS	fpsgo	/sys/kernel/fpsgo/common/fpsgo_enable
+ALIAS	perfmgr_enable	/sys/module/mtk_fpsgo/parameters/perfmgr_enable
+ALIAS	ddr_max	/sys/class/devfreq/mtk-dvfsrc-devfreq/max_freq
+ALIAS	gpu_max_freq	/sys/kernel/ged/hal/custom_upbound_gpu_freq
+ALIAS	gpu_min_opp	/sys/kernel/ged/hal/custom_boost_gpu_freq
+ALIAS	cpufreq	/proc/powerhal_cpu_ctrl/perfserv_freq
+ALIAS	cpus_limit	/sys/module/mtk_fpsgo/parameters/cpus_limit
+ALIAS	uclamp_boost	/dev/cpuctl/top-app/cpu.uclamp.min
+ALIAS	dcs	/sys/kernel/ged/hal/dcs_mode
+ALIAS	l3_ct	/sys/kernel/fpsgo/fbt/set_l3_cache_ct
+ALIAS	hp_thread_mode	/data/adb/hp_scene_n1_live/state/thread-mode
+ALIAS	hp_frequency_state	/data/adb/hp_scene_n1_live/state/frequency-state
+VALUES	latency	0	/sys/devices/system/cpu/cpufreq/policy0/sugov_ext/down_rate_limit_us
+VALUES	latency	1	/sys/devices/system/cpu/cpufreq/policy0/sugov_ext/up_rate_limit_us
+VALUES	latency	2	/sys/devices/system/cpu/cpufreq/policy4/sugov_ext/down_rate_limit_us
+VALUES	latency	3	/sys/devices/system/cpu/cpufreq/policy4/sugov_ext/up_rate_limit_us
+VALUES	latency	4	/sys/devices/system/cpu/cpufreq/policy7/sugov_ext/down_rate_limit_us
+VALUES	latency	5	/sys/devices/system/cpu/cpufreq/policy7/sugov_ext/up_rate_limit_us
+PRESET	common_active	$ddr_freq_min	2067000000
+PRESET	common_inactive	@cpu_freqs_min	#339000	#622000	#798000
+PRESET	common_inactive	$ddr_freq_min	754000000
+PRESET	common_app	@values	latency	4000	1000	4000	1000	4000	1000
+PRESET	common_app	@cpuset	0-3	0-3	0-7	0-7
+PRESET	common_app	$gpu_max_freq	#20
+PRESET	common_app	/sys/module/mtk_fpsgo/parameters/p_perf	0
+PRESET	common_app	/sys/module/mtk_fpsgo/parameters/better_perf	0
+PRESET	common_app	/sys/module/mtk_fpsgo/parameters/boost_affinity	1
+PRESET	common_app	@ioctl	/proc/perfmgr_powerhal/ioctl_powerhal	0x40046703	0
+PRESET	common_app	@ioctl	/proc/easmgr/eas_ioctl	0x40046715	500000	0x40046717	500000	0x40046719	500000
+PRESET	common_app	@ioctl	/proc/easmgr/eas_ioctl	0x40046706	1000
+PRESET	common_app	$dcs	1
+PRESET	common_app	$l3_ct	0
+PRESET	common_app	@ioctl	/proc/cpuqosmgr/cpuqos_ioctl	0x4020670E	2
+PRESET	common_app	/proc/cpuqosmgr/custpd	0,0,0,0,0,0,0,0
+PRESET	common_gaming	@values	latency	1000	1000	1000	1000	1000	1000
+PRESET	common_gaming	@limiter	NONE
+PRESET	common_gaming	@cpuset	0-3	0-3	0-7	0-7
+PRESET	common_gaming	@input_detect	false
+PRESET	common_gaming	$gpu_max_freq	#5
+PRESET	common_gaming	/sys/module/mtk_fpsgo/parameters/boost_affinity	#0
+PRESET	common_gaming	@ioctl	/proc/perfmgr_powerhal/ioctl_powerhal	0x40046703	1
+PRESET	common_gaming	@ioctl	/proc/easmgr/eas_ioctl	0x40046706	5000
+PRESET	common_gaming	@ddr_l3_booster	true	true
+PRESET	common_gaming	$dcs	#0
+PRESET	common_gaming	$l3_ct	2
+PRESET	common_gaming	@ioctl	/proc/cpuqosmgr/cpuqos_ioctl	0x4020670E	1
+PRESET	common_gaming	/proc/cpuqosmgr/custpd	3,3,3,3,0,0,0,2
+PRESET	limiter_off	/proc/game_opt/disable_cpufreq_limit	#1
+PRESET	limiter_off	/sys/module/migt/parameters/glk_disable	#1
+PRESET	limiter_off	/sys/module/perfmgr/parameters/perfmgr_enable	#0
+PRESET	limiter_off	/sys/module/migt/parameters/glk_freq_limit_walt	#0
+PRESET	limiter_on	/proc/game_opt/disable_cpufreq_limit	0
+PRESET	limiter_on	/sys/module/migt/parameters/glk_disable	0
+PRESET	powersave_active	/sys/devices/system/cpu/cpu4/core_ctl/enable	0
+PRESET	powersave_active	/sys/devices/system/cpu/cpu4/core_ctl/min_cpus	2
+PRESET	powersave_active	/sys/devices/system/cpu/cpu4/core_ctl/max_cpus	2
+PRESET	powersave_active	/sys/devices/system/cpu/cpu6/online	0
+PRESET	powersave_active	/sys/devices/system/cpu/cpu7/core_ctl/max_cpus	1
+PRESET	powersave_active	/sys/devices/system/cpu/cpu7/online	1
+PRESET	powersave_active	/sys/devices/system/cpu/cpu7/core_ctl/enable	1
+PRESET	powersave_active	@ioctl	/proc/easmgr/eas_ioctl	0x40046716	6	0x40046718	4	0x4004671A	4
+PRESET	powersave_active	$ddr_freq_min	754000000
+PRESET	powersave_active	@cpu_freqs_min	#339000	#622000	#798000
+PRESET	powersave_active	@cpu_freqs_max	#1400000	#1300000	#1400000
+PRESET	powersave_active	$gpu_max_freq	#36
+PRESET	powersave_active	@cpuset	0-3	0-3	0-5	0-5,7
+PRESET	powersave_active	$hp_frequency_state	powersave:active
+PRESET	powersave_inactive	@ioctl	/proc/easmgr/eas_ioctl	0x40046716	5	0x40046718	2	0x4004671A	2
+PRESET	powersave_inactive	$ddr_freq_min	754000000
+PRESET	powersave_inactive	@cpu_freqs_min	#339000	#622000	#798000
+PRESET	powersave_inactive	@cpu_freqs_max	#1100000	#1100000	#1000000
+PRESET	powersave_inactive	$gpu_max_freq	#42
+PRESET	powersave_inactive	@cpuset	0-3	0-3	0-5	0-5
+PRESET	powersave_inactive	$hp_frequency_state	powersave:inactive
+PRESET	balance_active	/sys/devices/system/cpu/cpu4/core_ctl/max_cpus	3
+PRESET	balance_active	/sys/devices/system/cpu/cpu7/core_ctl/max_cpus	1
+PRESET	balance_active	/sys/devices/system/cpu/cpu6/online	1
+PRESET	balance_active	/sys/devices/system/cpu/cpu4/core_ctl/enable	1
+PRESET	balance_active	/sys/devices/system/cpu/cpu7/online	1
+PRESET	balance_active	/sys/devices/system/cpu/cpu7/core_ctl/enable	1
+PRESET	balance_active	$ddr_freq_min	754000000
+PRESET	balance_active	@cpu_freqs_max	#1800000	#2100000	#2100000
+PRESET	balance_active	@cpu_freqs_min	#339000	#622000	#798000
+PRESET	balance_active	$gpu_max_freq	#24
+PRESET	balance_active	@ioctl	/proc/easmgr/eas_ioctl	0x40046716	12	0x40046718	10	0x4004671A	10
+PRESET	balance_inactive	@preset	common_inactive
+PRESET	balance_inactive	@cpu_freqs_max	#1800000	#1900000	#1800000
+PRESET	balance_inactive	@ioctl	/proc/easmgr/eas_ioctl	0x40046716	12	0x40046718	10	0x4004671A	10
+PRESET	performance_active	/sys/devices/system/cpu/cpu4/core_ctl/max_cpus	3
+PRESET	performance_active	/sys/devices/system/cpu/cpu7/core_ctl/max_cpus	1
+PRESET	performance_active	/sys/devices/system/cpu/cpu6/online	1
+PRESET	performance_active	/sys/devices/system/cpu/cpu4/core_ctl/enable	1
+PRESET	performance_active	/sys/devices/system/cpu/cpu7/online	1
+PRESET	performance_active	/sys/devices/system/cpu/cpu7/core_ctl/enable	1
+PRESET	performance_active	@cpu_freqs_min	^700000	^800000	^798000
+PRESET	performance_active	@preset	common_active
+PRESET	performance_active	$gpu_max_freq	#8
+PRESET	performance_active	@ioctl	/proc/easmgr/eas_ioctl	0x40046716	24	0x40046718	22	0x4004671A	22
+PRESET	performance_inactive	@preset	common_inactive
+PRESET	performance_inactive	@ioctl	/proc/easmgr/eas_ioctl	0x40046716	15	0x40046718	15	0x4004671A	15
+PRESET	fast_active	/sys/devices/system/cpu/cpu4/core_ctl/max_cpus	3
+PRESET	fast_active	/sys/devices/system/cpu/cpu7/core_ctl/max_cpus	1
+PRESET	fast_active	/sys/devices/system/cpu/cpu6/online	1
+PRESET	fast_active	/sys/devices/system/cpu/cpu4/core_ctl/enable	1
+PRESET	fast_active	/sys/devices/system/cpu/cpu7/online	1
+PRESET	fast_active	/sys/devices/system/cpu/cpu7/core_ctl/enable	1
+PRESET	fast_active	@preset	common_active
+PRESET	fast_active	@cpu_freqs_min	^700000	^800000	^798000
+PRESET	fast_active	$gpu_max_freq	#6
+PRESET	fast_active	@ioctl	/proc/easmgr/eas_ioctl	0x40046716	25	0x40046718	25	0x4004671A	25
+PRESET	fast_inactive	@preset	common_inactive
+PRESET	fast_inactive	@ioctl	/proc/easmgr/eas_ioctl	0x40046716	18	0x40046718	18	0x4004671A	18
+PRESET	pedestal_active	/sys/devices/system/cpu/cpu4/core_ctl/max_cpus	3
+PRESET	pedestal_active	/sys/devices/system/cpu/cpu7/core_ctl/max_cpus	1
+PRESET	pedestal_active	/sys/devices/system/cpu/cpu6/online	1
+PRESET	pedestal_active	/sys/devices/system/cpu/cpu4/core_ctl/enable	1
+PRESET	pedestal_active	/sys/devices/system/cpu/cpu7/online	1
+PRESET	pedestal_active	/sys/devices/system/cpu/cpu7/core_ctl/enable	1
+PRESET	pedestal_active	@preset	common_active
+PRESET	pedestal_active	@cpu_freqs_min	^500000	^1100000	^798000
+PRESET	pedestal_active	@ioctl	/proc/easmgr/eas_ioctl	0x40046716	30	0x40046718	30	0x4004671A	30
+PRESET	pedestal_inactive	@preset	common_inactive
+PRESET	pedestal_inactive	@ioctl	/proc/easmgr/eas_ioctl	0x40046716	22	0x40046718	22	0x4004671A	22
+PRESET	camera_boost	/sys/devices/system/cpu/cpu4/core_ctl/max_cpus	3
+PRESET	camera_boost	/sys/devices/system/cpu/cpu7/core_ctl/max_cpus	1
+PRESET	camera_boost	/sys/devices/system/cpu/cpu6/online	1
+PRESET	camera_boost	/sys/devices/system/cpu/cpu4/core_ctl/enable	1
+PRESET	camera_boost	/sys/devices/system/cpu/cpu7/online	1
+PRESET	camera_boost	/sys/devices/system/cpu/cpu7/core_ctl/enable	1
+PRESET	camera_boost	@cpu_freqs_min	^700000	^800000	^798000
+PRESET	camera_boost	@cpu_freqs_max	#2100000	#2500000	#2700000
+PRESET	camera_boost	$gpu_max_freq	#6
+PRESET	camera_boost	$ddr_freq_min	2067000000
+PRESET	camera_boost	@ioctl	/proc/easmgr/eas_ioctl	0x40046716	24	0x40046718	22	0x4004671A	22
+PRESET	camera_boost	@cpuset	0-3	0-3	0-7	0-7
+PRESET	camera_boost	$hp_thread_mode	camera:boost
+PRESET	camera_boost	$hp_frequency_state	camera:active
+PRESET	shortvideo_powersave	@preset	powersave_active
+PRESET	shortvideo_powersave	$ddr_freq_min	754000000
+PRESET	shortvideo_powersave	@cpu_freqs_max	#1300000	#1300000	#1300000
+PRESET	shortvideo_powersave	$gpu_max_freq	#38
+PRESET	shortvideo_powersave	@cpuset	0-3	0-3	0-5	0-5
+PRESET	shortvideo_powersave	@ioctl	/proc/easmgr/eas_ioctl	0x40046716	5	0x40046718	3	0x4004671A	3
+PRESET	shortvideo_balance	@preset	balance_active
+PRESET	shortvideo_balance	$ddr_freq_min	754000000
+PRESET	shortvideo_balance	@cpu_freqs_min	#339000	#622000	#798000
+PRESET	shortvideo_balance	@cpu_freqs_max	#1500000	#1600000	#1600000
+PRESET	shortvideo_balance	$gpu_max_freq	#30
+PRESET	shortvideo_balance	@cpuset	0-3	0-3	0-5	0-6
+PRESET	shortvideo_balance	@ioctl	/proc/easmgr/eas_ioctl	0x40046716	9	0x40046718	7	0x4004671A	7
+SCHEME	powersave	app	$hp_thread_mode	powersave:app
+SCHEME	powersave	app	@preset	common_app
+SCHEME	powersave	app	@preset	powersave_active
+SCHEME	powersave	game	$hp_thread_mode	powersave:game
+SCHEME	powersave	game	@ioctl	/proc/easmgr/eas_ioctl	0x40046715	500000	0x40046716	20	0x40046717	200000	0x40046718	20	0x40046719	200000	0x4004671A	20
+SCHEME	balance	app	$hp_thread_mode	balance:app
+SCHEME	balance	app	@preset	common_app
+SCHEME	balance	app	@preset	balance_active
+SCHEME	balance	game	$hp_thread_mode	balance:game
+SCHEME	balance	game	@ioctl	/proc/easmgr/eas_ioctl	0x40046715	500000	0x40046716	22	0x40046717	200000	0x40046718	22	0x40046719	200000	0x4004671A	22
+SCHEME	performance	app	$hp_thread_mode	performance:app
+SCHEME	performance	app	@preset	common_app
+SCHEME	performance	app	@preset	performance_active
+SCHEME	performance	app	@cpu_freqs_max	#2100000	#2500000	#2700000
+SCHEME	performance	app	$gpu_max_freq	#8
+SCHEME	performance	game	$hp_thread_mode	performance:game
+SCHEME	performance	game	@ioctl	/proc/easmgr/eas_ioctl	0x40046715	500000	0x40046716	25	0x40046717	200000	0x40046718	27	0x40046719	200000	0x4004671A	27
+SCHEME	fast	app	$hp_thread_mode	fast:app
+SCHEME	fast	app	@preset	common_app
+SCHEME	fast	app	@preset	fast_active
+SCHEME	fast	app	@cpu_freqs_max	#2200000	#2800000	#3100000
+SCHEME	fast	app	$gpu_max_freq	#6
+SCHEME	fast	game	$hp_thread_mode	fast:game
+SCHEME	fast	game	@ioctl	/proc/easmgr/eas_ioctl	0x40046715	500000	0x40046716	30	0x40046717	200000	0x40046718	30	0x40046719	200000	0x4004671A	30
+SCHEME	pedestal	app	$hp_thread_mode	pedestal:app
+SCHEME	pedestal	app	@preset	common_app
+SCHEME	pedestal	app	@preset	pedestal_active
+SCHEME	pedestal	app	@cpu_freqs_max	#2400000	#3000000	#3200000
+SCHEME	pedestal	app	$gpu_max_freq	#6
+SCHEME	pedestal	game	$hp_thread_mode	pedestal:game
+SCHEME	pedestal	game	@ioctl	/proc/easmgr/eas_ioctl	0x40046715	500000	0x40046716	30	0x40046717	200000	0x40046718	30	0x40046719	200000	0x4004671A	30
+RESET	-	@mtk_reset
+RESET	-	@governor	sugov_ext
+RESET	-	@preset	common_active
+RESET	-	$perfmgr_enable	#0
+RESET	-	$ddr_freq_min	754000000
+APP	0	powersave	active	@preset	common_app
+APP	0	powersave	active	@preset	camera_boost
+APP	0	powersave	inactive	@preset	powersave_inactive
+APP	0	balance	active	@preset	common_app
+APP	0	balance	active	@preset	camera_boost
+APP	0	balance	inactive	@preset	balance_inactive
+APP	0	performance	active	$hp_thread_mode	performance:app
+APP	0	performance	active	@preset	common_app
+APP	0	performance	active	@preset	performance_active
+APP	0	performance	active	@cpu_freqs_max	#2100000	#2500000	#2700000
+APP	0	performance	active	$gpu_max_freq	#8
+APP	0	performance	inactive	$hp_thread_mode	performance:app
+APP	0	performance	inactive	@preset	performance_inactive
+APP	0	fast	active	$hp_thread_mode	fast:app
+APP	0	fast	active	@preset	common_app
+APP	0	fast	active	@preset	fast_active
+APP	0	fast	active	@cpu_freqs_max	#2200000	#2800000	#3100000
+APP	0	fast	active	$gpu_max_freq	#6
+APP	0	fast	inactive	$hp_thread_mode	fast:app
+APP	0	fast	inactive	@preset	fast_inactive
+APP	0	pedestal	active	$hp_thread_mode	pedestal:app
+APP	0	pedestal	active	@preset	common_app
+APP	0	pedestal	active	@preset	pedestal_active
+APP	0	pedestal	active	@cpu_freqs_max	#2400000	#3000000	#3200000
+APP	0	pedestal	active	$gpu_max_freq	#6
+APP	0	pedestal	inactive	$hp_thread_mode	pedestal:app
+APP	0	pedestal	inactive	@preset	pedestal_inactive
+APP	1	powersave	active	$hp_thread_mode	powersave:app
+APP	1	powersave	active	@preset	shortvideo_powersave
+APP	1	powersave	inactive	$hp_thread_mode	powersave:app
+APP	1	powersave	inactive	@preset	powersave_inactive
+APP	1	balance	active	$hp_thread_mode	balance:app
+APP	1	balance	active	@preset	shortvideo_balance
+APP	1	balance	inactive	$hp_thread_mode	balance:app
+APP	1	balance	inactive	@preset	balance_inactive
+APP	1	performance	active	$hp_thread_mode	performance:app
+APP	1	performance	active	@preset	common_app
+APP	1	performance	active	@preset	performance_active
+APP	1	performance	active	@cpu_freqs_max	#2100000	#2500000	#2700000
+APP	1	performance	active	$gpu_max_freq	#8
+APP	1	performance	inactive	$hp_thread_mode	performance:app
+APP	1	performance	inactive	@preset	performance_inactive
+APP	1	fast	active	$hp_thread_mode	fast:app
+APP	1	fast	active	@preset	common_app
+APP	1	fast	active	@preset	fast_active
+APP	1	fast	active	@cpu_freqs_max	#2200000	#2800000	#3100000
+APP	1	fast	active	$gpu_max_freq	#6
+APP	1	fast	inactive	$hp_thread_mode	fast:app
+APP	1	fast	inactive	@preset	fast_inactive
+APP	1	*	active	$hp_thread_mode	pedestal:app
+APP	1	*	active	@preset	common_app
+APP	1	*	active	@preset	pedestal_active
+APP	1	*	active	@cpu_freqs_max	#2400000	#3000000	#3200000
+APP	1	*	active	$gpu_max_freq	#6
+APP	1	*	inactive	$hp_thread_mode	pedestal:app
+APP	1	*	inactive	@preset	pedestal_inactive

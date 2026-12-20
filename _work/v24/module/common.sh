@@ -7,12 +7,14 @@ SCENE=/data/user/0/com.omarea.vtools
 ACTIVE=/data/adb/modules/hp_scene_n1_ps
 STAGED=/data/adb/modules_update/hp_scene_n1_ps
 LOG=/data/local/tmp/hp_scene_n1-v2400.log
-HP_VERSION=v2.4.1
+HP_VERSION=v2.4.2
 HP_BOOT_ID=$(cat /proc/sys/kernel/random/boot_id)
 CONTROL=/sys/rsc/fas/fla_break_freq_enable
 . "$LIVE/bin/profile-values.sh"
 . "$LIVE/bin/hardware.sh"
 . "$LIVE/bin/thread-control.sh"
+# v2.4.2 decision chain (F1/F2): loaded AFTER thread-control (it wraps hp_effective_mode reads).
+[ ! -f "$LIVE/bin/v242/runtime.sh" ] || . "$LIVE/bin/v242/runtime.sh"
 
 hp_rotate_file() {
  local file=$1 limit=${2:-1048576} bytes
@@ -461,6 +463,7 @@ hp_sync_state_file() {
  local m="${1:-$(hp_get_mode)}"
  mkdir -p "$STATE" /data/local/tmp
  echo "$m" > "$STATE/current-mode"
+ echo "$m" > "$STATE/global-mode"
  echo "$m" > "/data/local/tmp/hp_scene_mode"
  chmod 666 "/data/local/tmp/hp_scene_mode" 2>/dev/null || :
  restorecon "/data/local/tmp/hp_scene_mode" >/dev/null 2>&1 || :
@@ -709,6 +712,13 @@ app_powersave() {
 }
 hp_guard_once() {
  local a b attempt
+ # v2.4.2 F1: native decision chain owns the guard tick when BACKEND=native.
+ # Once v242_should_handle is true the tick is NEVER handed back to the legacy
+ # path — a busy lock/seq conflict is a handled retry, not a reason to double-run.
+ if command -v v242_should_handle >/dev/null 2>&1 && v242_should_handle; then
+  v242_guard_tick || :
+  return 0
+ fi
  # Scene writes frequency-state from its active/inactive preset.  A rapid
  # screen-off/on cycle or an interrupted preset can leave powersave:inactive
  # behind even though this is an awake apply_control pass for
@@ -738,6 +748,9 @@ hp_guard_once() {
 # Standalone policy for global/per-package (old Scene XML) and camera lease.
 hp_apply_standalone() {
  local mode min0 min1 min2 max0 max1 max2 gpu=6 ddr cpu idx lo hi node fg_cpus top_cpus pkg comp scope camera=0
+ # v2.4.2 F1: any legacy direct-apply call routes through the native decision
+ # chain when BACKEND=native (single writer; no dual bookkeeping).
+ if command -v v242_should_handle >/dev/null 2>&1 && v242_should_handle; then v242_guard_tick || :; return 0; fi
  if hp_screen_off; then hp_apply_inactive; return 0; fi
  hp_foreground_refresh 0 || :
  pkg=$HP_FG_PACKAGE; comp=$HP_FG_COMPONENT

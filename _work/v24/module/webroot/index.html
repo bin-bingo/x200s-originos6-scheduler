@@ -6,8 +6,8 @@
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" media="(prefers-color-scheme: light)" content="#eef2f8">
   <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#070b12">
-  <meta name="description" content="天玑9400+ 调度控制台 · OriginOS 6 · v2.4 离线 WebUI">
-  <title>天玑9400+ 调度控制台 · OriginOS 6 · v2.4</title>
+  <meta name="description" content="天玑9400+ 调度控制台 · OriginOS 6 · v2.4.2 离线 WebUI">
+  <title>天玑9400+ 调度控制台 · OriginOS 6 · v2.4.2</title>
   <link rel="stylesheet" href="app.css">
   <script defer src="state-client.js"></script>
   <script defer src="api.js"></script>
@@ -28,7 +28,7 @@
           </span>
           <div class="brand-text">
             <h1>天玑9400+ 调度控制台</h1>
-            <p class="brand-sub">OriginOS 6 · v2.4 · 二改信息</p>
+            <p class="brand-sub">OriginOS 6 · v2.4.2 · 二改信息</p>
           </div>
         </div>
         <span class="env-badge preview" id="envBadge"><span class="dot" aria-hidden="true"></span><span id="envBadgeText">桌面预览</span></span>
@@ -50,6 +50,8 @@
       </div>
     </div>
 
+    <div class="notice compat-notice" id="compatNotice" role="status" hidden></div>
+
     <main id="main">
       <section class="page" id="page-overview" role="tabpanel" aria-labelledby="tab-overview">
         <div class="page-heading">
@@ -59,6 +61,13 @@
 
         <div class="notice error" id="ovError" role="alert" hidden></div>
         <div class="notice warn" id="ovPhaseNotice" role="status" hidden></div>
+        <div class="gov-strip" id="ovGovernorStrip" role="status" hidden>
+          <span class="gov-strip-dot" aria-hidden="true"></span>
+          <div class="gov-strip-text">
+            <strong id="ovGovernorText">温控 governor：--</strong>
+            <span class="gov-strip-detail" id="ovGovernorDetail"></span>
+          </div>
+        </div>
 
         <article class="card power-card">
           <div class="card-head">
@@ -203,6 +212,27 @@
           <div class="heading-meta"><span id="scheduleUpdated">设备读回为准</span></div>
         </div>
 
+        <div class="schedule-embed" id="schedule-manage">
+          <div class="notice error" id="manageError" role="alert" hidden></div>
+          <article class="card manage-card">
+            <div class="card-head">
+              <div>
+                <h3>退出托管 · 总开关</h3>
+                <p>退出后控制器停止写入所有调度节点；状态来自 config/managed.flag。</p>
+              </div>
+              <span class="pill" id="manageStatePill">--</span>
+            </div>
+            <div class="kv-grid">
+              <div class="mini-kv"><span>managed.flag</span><strong id="manageFlagText">--</strong></div>
+              <div class="mini-kv"><span>当前状态</span><strong id="manageStateText">--</strong></div>
+            </div>
+            <p class="helper" id="manageHelpText">点击「退出托管」将停止 controller 写入；确认后执行，可再次点击恢复托管。</p>
+            <div class="record-actions">
+              <button class="btn danger-outline" id="manageToggleBtn" type="button" disabled>退出托管</button>
+            </div>
+          </article>
+        </div>
+
         <div class="notice error" id="scheduleError" role="alert" hidden></div>
         <div class="notice lock" id="cameraLockBanner" role="status" hidden>
           <strong>白名单接管中</strong>
@@ -294,6 +324,97 @@
             <div class="special-row"><span>线程规则</span><strong id="specialThreads">22 条 · 保持原样</strong></div>
           </div>
         </article>
+
+        <details class="schedule-embed rules-fold" id="schedule-rules">
+          <summary class="rules-fold-summary">
+            <span class="rules-fold-title">
+              <strong>自定义规则</strong>
+              <small>按应用覆盖档位 · 规则优先于全局档</small>
+            </span>
+            <span class="rules-fold-meta"><span class="pill" id="rulesCount">0 条</span><span class="summary-chevron" aria-hidden="true"></span></span>
+          </summary>
+          <div class="rules-fold-body">
+            <div class="rules-fold-toolbar">
+              <p class="helper">保存成功后下一 tick 生效。校验失败会显示错误，旧规则不动。</p>
+              <button class="btn secondary" id="rulesRefreshBtn" type="button">刷新</button>
+            </div>
+            <div class="notice error" id="rulesError" role="alert" hidden></div>
+            <div class="notice ok" id="rulesNote" role="status" hidden></div>
+            <article class="card">
+              <div class="card-head">
+                <div>
+                  <h3>按包规则</h3>
+                  <p>点开一条规则，查看详情或编辑。</p>
+                </div>
+              </div>
+            <div class="rules-table-wrap">
+              <table class="rules-table" id="rulesTable">
+                <thead><tr><th>启用</th><th>包</th><th>Activity</th><th>档</th><th>备注</th><th>操作</th></tr></thead>
+                <tbody id="rulesTbody"></tbody>
+              </table>
+            </div>
+            <p class="helper" id="rulesEmpty">暂无规则，点击「新增规则」创建。</p>
+            <details class="rule-editor-fold" id="ruleEditorFold">
+              <summary><strong id="ruleFormTitle">新增规则</strong><span class="rules-fold-hint">点击展开</span><span class="summary-chevron" aria-hidden="true"></span></summary>
+              <div class="rules-editor" id="ruleEditor">
+              <input type="hidden" id="ruleEditIndex" value="-1">
+              <div class="field-row">
+                <label class="field-label" for="ruleEnabled"><strong>启用</strong><small>关闭后该条不参与匹配</small></label>
+                <input type="checkbox" id="ruleEnabled" checked>
+              </div>
+              <div class="field-row">
+                <label class="field-label" for="rulePackage"><strong>包名</strong><small>如 com.example.app</small></label>
+                <input type="text" id="rulePackage" list="rulePackageOptions" autocomplete="off" spellcheck="false">
+              </div>
+              <div class="field-row">
+                <label class="field-label" for="rulePackagePick"><strong>从已装应用挑选</strong><small>只读应用列表，不 fork ps</small></label>
+                <select id="rulePackagePick"><option value="">-- 选择已装应用 --</option></select>
+              </div>
+              <datalist id="rulePackageOptions"></datalist>
+              <div class="field-row">
+                <label class="field-label" for="ruleActivity"><strong>Activity</strong><small>可空；空或 * 表示整包</small></label>
+                <input type="text" id="ruleActivity" autocomplete="off" spellcheck="false" placeholder="com.example.app/.MainActivity">
+              </div>
+              <div class="field-row">
+                <label class="field-label" for="ruleMode"><strong>档</strong><small>powersave / balance / performance / fast / pedestal</small></label>
+                <select id="ruleMode">
+                  <option value="powersave">powersave 省电</option>
+                  <option value="balance">balance 均衡</option>
+                  <option value="performance" selected>performance 性能</option>
+                  <option value="fast">fast 极速</option>
+                  <option value="pedestal">pedestal 底座</option>
+                </select>
+              </div>
+              <div class="field-row">
+                <label class="field-label" for="rulePriority"><strong>优先级</strong><small>1-999，越大越优先</small></label>
+                <input type="number" id="rulePriority" min="1" max="999" value="100">
+              </div>
+              <div class="field-row">
+                <label class="field-label" for="ruleNote"><strong>备注</strong><small>可选</small></label>
+                <input type="text" id="ruleNote" autocomplete="off">
+              </div>
+              <div class="record-actions">
+                <button class="btn primary" id="ruleSaveBtn" type="button">保存规则</button>
+                <button class="btn secondary" id="ruleNewBtn" type="button">新增规则</button>
+                <button class="btn secondary" id="ruleCancelBtn" type="button">取消编辑</button>
+              </div>
+              </div>
+            </details>
+            <details class="rules-io-fold" id="rulesIoFold">
+              <summary><strong>导入 / 导出 JSON</strong><span class="rules-fold-hint">点击展开</span><span class="summary-chevron" aria-hidden="true"></span></summary>
+              <div class="rules-io">
+                <label class="field-label" for="rulesJsonBox"><strong>规则 JSON</strong><small>整份规则文档；导入会整体校验后再保存</small></label>
+                <textarea id="rulesJsonBox" rows="8" spellcheck="false"></textarea>
+                <div class="record-actions">
+                  <button class="btn secondary" id="rulesExportBtn" type="button">导出 JSON</button>
+                  <button class="btn secondary" id="rulesImportBtn" type="button">导入 JSON</button>
+                  <button class="btn danger-outline" id="rulesClearBtn" type="button">清空规则</button>
+                </div>
+              </div>
+            </details>
+            </article>
+          </div>
+        </details>
       </section>
 
       <section class="page" id="page-apps" role="tabpanel" aria-labelledby="tab-apps" hidden>
@@ -471,8 +592,46 @@
           <p class="helper">后台记录与前台 60 点曲线互相独立。CSV 含表头，末尾不完整或损坏行会自动跳过；清空仅允许在停止状态执行。</p>
         </article>
 
-        <p class="footnote">离线 WebUI · 天玑9400+ 调度控制台 v2.4 · 二改作者 小目丁衤当 · 原作 梨花雨</p>
+        <p class="footnote">离线 WebUI · 天玑9400+ 调度控制台 v2.4.2 · 二改作者 小目丁衤当 · 原作 梨花雨</p>
       </section>
+
+
+
+        <section class="page" id="page-developer" role="tabpanel" aria-labelledby="tab-developer" hidden>
+          <div class="page-heading">
+            <h2>开发者模式</h2>
+            <button class="btn secondary" id="devRestoreBtn" type="button">恢复默认档</button>
+          </div>
+          <div class="notice error" id="devError" role="alert" hidden></div>
+          <div class="notice ok" id="devNote" role="status" hidden></div>
+          <article class="card">
+            <div class="card-head">
+              <div>
+                <h3>dev-profiles 编辑器</h3>
+                <p>仅 DEV_MODE 开启时显示。从某档复制新建，字段范围/当前值来自 mode-metadata。</p>
+              </div>
+              <span class="pill" id="devProfileState">草稿</span>
+            </div>
+            <div class="field-row">
+              <label class="field-label" for="devCopyMode"><strong>从某档复制新建</strong><small>选择来源档</small></label>
+              <select id="devCopyMode"></select>
+              <button class="btn primary" id="devCopyBtn" type="button">从该档复制新建</button>
+            </div>
+            <p class="helper">当前档案：<strong id="devProfileId">未选择</strong></p>
+            <div class="dev-field-wrap">
+              <table class="dev-field-table" id="devFieldTable">
+                <thead><tr><th>字段</th><th>当前值</th><th>范围 / 说明</th></tr></thead>
+                <tbody id="devFieldRows"></tbody>
+              </table>
+            </div>
+            <div class="record-actions">
+              <button class="btn primary" id="devTrialBtn" type="button">试运行</button>
+              <strong id="devTrialCountdown">--</strong>
+              <button class="btn primary" id="devSaveBtn" type="button">保存</button>
+              <button class="btn danger-outline" id="devLockBtn" type="button">锁定</button>
+            </div>
+          </article>
+        </section>
     </main>
 
     <nav class="tabbar" role="tablist" aria-label="主导航">
@@ -491,6 +650,10 @@
       <button class="tab-btn" id="tab-power" type="button" role="tab" aria-selected="false" aria-controls="page-power" data-tab="power" tabindex="-1">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4.5 13.5H11L10 22l8.5-11.5H12L13 2z"></path></svg>
         <span>功耗</span>
+      </button>
+      <button class="tab-btn" id="tab-developer" type="button" role="tab" aria-selected="false" aria-controls="page-developer" data-tab="developer" tabindex="-1" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="m7 9 3 3-3 3M13 15h4"></path></svg>
+        <span>开发者</span>
       </button>
     </nav>
   </div>

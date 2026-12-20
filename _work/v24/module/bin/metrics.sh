@@ -272,7 +272,7 @@ read_foreground_cached() {
 }
 
 build_overview() {
-  local phase engine scene_flag standalone_flag scene_ok=false global effective effective_base fg
+  local phase engine scene_flag standalone_flag scene_ok=false global effective effective_base fg managed=1
   local camera_active=false whitelist_enabled=false recording=false
   local cpu_json="" i p online freq vmin vmax raw path f base online_flag
   local mem_line ram_total ram_avail swap_total swap_free
@@ -281,6 +281,7 @@ build_overview() {
 
   phase=$(read_line "$STATE/phase" 2>/dev/null | tr -cd 'A-Za-z0-9_.:-')
   [ -n "$phase" ] || phase=unknown
+  [ "$(cat "$LIVE/config/managed.flag" 2>/dev/null | tr -cd '0-9' | head -c 1)" = 0 ] && managed=0
 
   if scene_enabled; then scene_flag=true; else scene_flag=false; fi
   if [ "$scene_flag" = true ] && native_alive; then scene_ok=true; fi
@@ -464,7 +465,7 @@ build_overview() {
   [ "$camera_active" = true ] && camera_active_json=true || camera_active_json=false
   [ "$recording" = true ] && recording_json=true || recording_json=false
 
-  OVERVIEW_JSON=$(printf '%s\n' "{\"ok\":true,\"version\":\"v2.4.1\",\"phase\":$(json_string "$phase"),\"engine\":\"$engine\",\"sceneEnabled\":$scene_flag,\"standalone\":$standalone_json,\"globalMode\":$global_json,\"effectiveMode\":$effective_json,\"effectiveBase\":$effective_base_json,\"foregroundPackage\":$fg_json,\"cameraBoost\":$camera_active_json,\"cameraActive\":$camera_active_json,\"powerMw\":$b_p_json,\"voltageUv\":$b_v_json,\"currentUa\":$b_i_json,\"batteryMilliC\":$b_temp_json,\"socMilliC\":$b_soc_json,\"capacity\":$b_cap_json,\"batteryStatus\":$b_status_json,\"nominalVoltageV\":$b_nom_json,\"chargeFullDesignUah\":$cfd_json,\"chargeFullUah\":$cf_json,$battery_extra,\"battery\":{\"status\":$b_status_json,\"nominalVoltageV\":$b_nom_json,\"chargeFullDesignUah\":$cfd_json,\"chargeFullUah\":$cf_json,$battery_extra},\"totals\":{\"mah\":$t_mah,\"designMah\":$t_design,\"fullMah\":$t_full,\"source\":$t_source,$battery_extra},\"cores\":[${cpu_json}],\"recording\":$recording_json,\"ramTotalKb\":$(json_num "$ram_total"),\"ramAvailKb\":$(json_num "$ram_avail"),\"swapTotalKb\":$(json_num "$swap_total"),\"swapFreeKb\":$(json_num "$swap_free"),\"ddrHz\":$(json_num "$ddr"),\"gpuIndex\":$(json_num "$gpu_idx"),\"gpuFreq\":$(json_num "$gpu_freq"),\"rsc\":{\"flaBreak\":$( [ -n "$rsc_break" ] && json_string "$rsc_break" || printf null),\"flaFreqLock\":$( [ -n "$rsc_lock" ] && json_string "$rsc_lock" || printf null),\"freqMax\":$( [ -n "$rsc_max" ] && json_string "$rsc_max" || printf null)},\"cpusets\":{\"topApp\":$( [ -n "$cpuset_top" ] && json_string "$cpuset_top" || printf null),\"foreground\":$( [ -n "$cpuset_fg" ] && json_string "$cpuset_fg" || printf null),\"systemBackground\":$( [ -n "$cpuset_sys" ] && json_string "$cpuset_sys" || printf null),\"background\":$( [ -n "$cpuset_bg" ] && json_string "$cpuset_bg" || printf null)},\"constraints\":$constraints,\"warnings\":$(warning_array),\"unavailable\":$(warning_array),\"cameraWhitelistEnabled\":$whitelist_json}")
+  OVERVIEW_JSON=$(printf '%s\n' "{\"ok\":true,\"version\":\"v2.4.2\",\"phase\":$(json_string "$phase"),\"engine\":\"$engine\",\"sceneEnabled\":$scene_flag,\"standalone\":$standalone_json,\"globalMode\":$global_json,\"effectiveMode\":$effective_json,\"effectiveBase\":$effective_base_json,\"foregroundPackage\":$fg_json,\"cameraBoost\":$camera_active_json,\"cameraActive\":$camera_active_json,\"powerMw\":$b_p_json,\"voltageUv\":$b_v_json,\"currentUa\":$b_i_json,\"batteryMilliC\":$b_temp_json,\"socMilliC\":$b_soc_json,\"capacity\":$b_cap_json,\"batteryStatus\":$b_status_json,\"nominalVoltageV\":$b_nom_json,\"chargeFullDesignUah\":$cfd_json,\"chargeFullUah\":$cf_json,$battery_extra,\"battery\":{\"status\":$b_status_json,\"nominalVoltageV\":$b_nom_json,\"chargeFullDesignUah\":$cfd_json,\"chargeFullUah\":$cf_json,$battery_extra},\"totals\":{\"mah\":$t_mah,\"designMah\":$t_design,\"fullMah\":$t_full,\"source\":$t_source,$battery_extra},\"cores\":[${cpu_json}],\"recording\":$recording_json,\"ramTotalKb\":$(json_num "$ram_total"),\"ramAvailKb\":$(json_num "$ram_avail"),\"swapTotalKb\":$(json_num "$swap_total"),\"swapFreeKb\":$(json_num "$swap_free"),\"ddrHz\":$(json_num "$ddr"),\"gpuIndex\":$(json_num "$gpu_idx"),\"gpuFreq\":$(json_num "$gpu_freq"),\"rsc\":{\"flaBreak\":$( [ -n "$rsc_break" ] && json_string "$rsc_break" || printf null),\"flaFreqLock\":$( [ -n "$rsc_lock" ] && json_string "$rsc_lock" || printf null),\"freqMax\":$( [ -n "$rsc_max" ] && json_string "$rsc_max" || printf null)},\"cpusets\":{\"topApp\":$( [ -n "$cpuset_top" ] && json_string "$cpuset_top" || printf null),\"foreground\":$( [ -n "$cpuset_fg" ] && json_string "$cpuset_fg" || printf null),\"systemBackground\":$( [ -n "$cpuset_sys" ] && json_string "$cpuset_sys" || printf null),\"background\":$( [ -n "$cpuset_bg" ] && json_string "$cpuset_bg" || printf null)},\"constraints\":$constraints,\"warnings\":$(warning_array),\"unavailable\":$(warning_array),\"cameraWhitelistEnabled\":$whitelist_json,\"managedFlag\":$managed}")
   case "$rec_json" in
     *'"ok":true'*) LAST_RECORDER_JSON=$rec_json ;;
     *) LAST_RECORDER_JSON=null ;;

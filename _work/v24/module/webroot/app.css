@@ -2348,7 +2348,8 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   bottom: 0;
   z-index: 40;
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   width: 100%;
   max-width: 920px;
   margin: 0 auto;
@@ -2517,6 +2518,76 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
     padding-left: 12px;
   }
 }
+
+/* v2.4.2 WebUI: governor strip, rules, settings, developer mode ----------- */
+.gov-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  align-items: baseline;
+  margin: 0 0 10px;
+  padding: 8px 12px;
+  border: 1px solid var(--accent-soft);
+  border-radius: 12px;
+  background: var(--accent-soft);
+  color: var(--text-1);
+  font-size: 11px;
+  font-weight: 650;
+}
+.gov-strip[hidden] { display: none; }
+.gov-strip-detail { color: var(--muted); font-size: 9.5px; font-weight: 500; }
+.compat-notice { margin: 0 0 10px; }
+.notice.ok { color: var(--ok); background: var(--ok-soft); border-color: var(--ok-line); }
+.rules-table-wrap { overflow-x: auto; }
+.rules-table, .dev-field-table { width: 100%; border-collapse: collapse; font-size: 10.5px; }
+.rules-table th, .rules-table td, .dev-field-table th, .dev-field-table td {
+  padding: 5px 4px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top;
+}
+.rules-table td button { margin: 0 3px 0 0; padding: 2px 6px; font-size: 10px; }
+.rules-editor { display: grid; gap: 6px; }
+.rules-io textarea { width: 100%; box-sizing: border-box; font-family: ui-monospace, monospace; font-size: 10px; }
+.kv-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.dev-field-wrap { overflow-x: auto; }
+.dev-field-table input[type=number], .dev-field-table input[type=text] { width: 100%; box-sizing: border-box; font-size: 10.5px; }
+.dev-field-table td:last-child { color: var(--muted); font-size: 9.5px; }
+.dev-field-state { color: var(--muted); font-size: 9.5px; }
+.schedule-embed { margin-top: 14px; padding-top: 4px; border-top: 1px solid var(--line); }
+.schedule-embed > .page-heading { padding-top: 2px; }
+
+/* 自定义规则：原皮肤的折叠卡（点标题展开） */
+.schedule-embed.rules-fold {
+  margin-top: 14px; padding-top: 0; border: 1px solid var(--card-line);
+  border-radius: var(--radius); background: var(--card); box-shadow: var(--shadow);
+}
+.rules-fold > .rules-fold-summary {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  min-height: 52px; padding: 13px 15px; border-radius: var(--radius);
+  cursor: pointer; list-style: none; user-select: none;
+}
+.rules-fold > .rules-fold-summary::-webkit-details-marker,
+.rule-editor-fold > summary::-webkit-details-marker,
+.rules-io-fold > summary::-webkit-details-marker { display: none; }
+.rules-fold-title { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.rules-fold-title strong { font-size: 15px; font-weight: 700; line-height: 1.4; }
+.rules-fold-title small { color: var(--muted); font-size: 10px; line-height: 1.4; }
+.rules-fold-meta { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
+.rules-fold[open] > .rules-fold-summary { border-bottom: 1px solid var(--line); border-radius: var(--radius) var(--radius) 0 0; }
+.rules-fold[open] > .rules-fold-summary .summary-chevron,
+.rule-editor-fold[open] > summary .summary-chevron,
+.rules-io-fold[open] > summary .summary-chevron { transform: rotate(225deg); }
+.rules-fold-body { padding: 10px 12px 6px; }
+.rules-fold-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 2px 4px; }
+.rules-fold-toolbar .helper { margin: 0; }
+.rule-editor-fold, .rules-io-fold { margin-top: 10px; border-top: 1px solid var(--line); }
+.rule-editor-fold > summary, .rules-io-fold > summary {
+  display: flex; align-items: center; gap: 8px; padding: 11px 2px;
+  cursor: pointer; list-style: none; user-select: none;
+}
+.rule-editor-fold > summary strong, .rules-io-fold > summary strong { font-size: 13px; font-weight: 700; }
+.rules-fold-hint { margin-left: auto; color: var(--muted); font-size: 10px; font-weight: 400; }
+.rule-editor-fold > summary .summary-chevron, .rules-io-fold > summary .summary-chevron { margin-right: 3px; }
+.rule-editor-fold .rules-editor { padding: 0 2px 4px; }
+.rules-io-fold .rules-io { padding: 0 2px 4px; }
 
 @media (min-width: 760px) {
   .core-grid {

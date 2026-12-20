@@ -220,6 +220,40 @@ snap_read_metrics() {
   return 0
 }
 
+# v2.4.2 read-only observability fields (§8 / §13.2): governor / decision / dev.
+# Pure reads of state files, never writes; missing files degrade to null.
+snap_read_v242_fields() {
+  local gj="$STATE/governor.json" dj="$STATE/decision.json"
+  local ge gl gc gs gb gr de ee se be dt mf
+  SNAP_V242_FIELDS=""
+  if [ -s "$gj" ]; then
+    ge=$(sed -n 's/.*"enabled"[[:space:]]*:[[:space:]]*\(true\|false\).*/\1/p' "$gj" 2>/dev/null | head -n1)
+    gl=$(sed -n 's/.*"level"[[:space:]]*:[[:space:]]*\([0-9][0-9]*\).*/\1/p' "$gj" 2>/dev/null | head -n1)
+    gc=$(sed -n 's/.*"ceiling"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$gj" 2>/dev/null | head -n1)
+    gs=$(sed -n 's/.*"soc_c"[[:space:]]*:[[:space:]]*\(-\{0,1\}[0-9][0-9]*\).*/\1/p' "$gj" 2>/dev/null | head -n1)
+    gb=$(sed -n 's/.*"batt_c"[[:space:]]*:[[:space:]]*\(-\{0,1\}[0-9][0-9]*\).*/\1/p' "$gj" 2>/dev/null | head -n1)
+    gr=$(sed -n 's/.*"reason"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$gj" 2>/dev/null | head -n1)
+    SNAP_V242_FIELDS="$SNAP_V242_FIELDS,\"governor\":{\"enabled\":${ge:-false},\"level\":${gl:-0},\"ceiling\":\"${gc:-pedestal}\",\"soc_c\":${gs:-0},\"batt_c\":${gb:-0},\"reason\":\"${gr:-}\"}"
+  else
+    SNAP_V242_FIELDS="$SNAP_V242_FIELDS,\"governor\":null"
+  fi
+  if [ -s "$dj" ]; then
+    de=$(sed -n 's/.*"desired"[[:space:]]*:[[:space:]]*{[^}]*"mode"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$dj" 2>/dev/null | head -n1)
+    ee=$(sed -n 's/.*"effective"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$dj" 2>/dev/null | head -n1)
+    se=$(sed -n 's/.*"source"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$dj" 2>/dev/null | head -n1)
+    be=$(sed -n 's/.*"backend"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$dj" 2>/dev/null | head -n1)
+    SNAP_V242_FIELDS="$SNAP_V242_FIELDS,\"decision\":{\"desired\":\"${de:-}\",\"effective\":\"${ee:-}\",\"source\":\"${se:-}\",\"backend\":\"${be:-}\"}"
+  else
+    SNAP_V242_FIELDS="$SNAP_V242_FIELDS,\"decision\":null"
+  fi
+  if [ -f "$STATE/dev-trial.json" ]; then dt=true; else dt=false; fi
+  SNAP_V242_FIELDS="$SNAP_V242_FIELDS,\"dev\":{\"enabled\":$(grep -q '^[[:space:]]*DEV_MODE[[:space:]]*=[[:space:]]*1' "$LIVE/config/v242.conf" 2>/dev/null && echo true || echo false),\"trial\":$dt}"
+  mf=$(cat "$LIVE/config/managed.flag" 2>/dev/null | tr -cd '0-9' | head -c 1)
+  [ "$mf" = 0 ] || mf=1
+  SNAP_V242_FIELDS="$SNAP_V242_FIELDS,\"managedFlag\":$mf"
+  return 0
+}
+
 # Build one coherent snapshot and set SNAP_OUT_JSON plus component globals:
 # SNAP_REV, SNAP_GENERATED_AT_MS, SNAP_UPTIME_MS, SNAP_MODES_OK/JSON/DIGEST,
 # SNAP_FIELDS.  Return 0 success, 3 if a write lock is present (E_BUSY), 1 on
@@ -232,6 +266,7 @@ snap_collect() {
   SNAP_ERROR_CODE=E_BACKEND
   SNAP_OUT_JSON=""
   SNAP_FIELDS=""
+  SNAP_V242_FIELDS=""
   SNAP_MODES_OK=0
   SNAP_MODES_JSON=""
   SNAP_MODES_DIGEST=""
@@ -290,7 +325,8 @@ snap_collect() {
     fi
     SNAP_GENERATED_AT_MS=$wall
     SNAP_UPTIME_MS=$mono
-    SNAP_OUT_JSON="{\"ok\":true,\"version\":\"v2.4.1\",\"v\":1,\"rev\":$rev_before,\"generatedAtMs\":$wall,\"uptimeMs\":$mono,$modes_blob,$SNAP_FIELDS}"
+    snap_read_v242_fields 2>/dev/null || :
+    SNAP_OUT_JSON="{\"ok\":true,\"version\":\"v2.4.2\",\"v\":1,\"rev\":$rev_before,\"generatedAtMs\":$wall,\"uptimeMs\":$mono,$modes_blob,$SNAP_FIELDS$SNAP_V242_FIELDS}"
     SNAP_COLLECT_RC=0
     SNAP_ERROR_CODE=""
     return 0

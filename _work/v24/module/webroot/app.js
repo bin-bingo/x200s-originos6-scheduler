@@ -458,7 +458,41 @@
     timers: { overview: null, modes: null, foreground: null, power: null, record: null },
     stateClient: null,
     streamStatus: { state: 'idle', error: null, source: null, generatedAtMs: null },
-    staleModesNotice: null
+    staleModesNotice: null,
+    v242: {
+      governor: null,
+      decision: null,
+      dev: null,
+      managedFlag: 1,
+      modeMeta: null,
+      compatNotice: null,
+      rulesDoc: null,
+      rulesLoaded: false,
+      rulesLoading: false,
+      rulesError: null,
+      rulesNote: null,
+      rulesBusy: false,
+      ruleEditIndex: -1,
+      ruleSeq: 0,
+      manageDetail: null,
+      manageLoaded: false,
+      manageLoading: false,
+      manageError: null,
+      manageBusy: false,
+      devDoc: null,
+      devHw: null,
+      devLoaded: false,
+      devLoading: false,
+      devStatusLoading: false,
+      devError: null,
+      devNote: null,
+      devBusy: false,
+      devTrial: null,
+      devFormId: null,
+      devBasedOn: null,
+      devSeq: 0,
+      pollTimer: null
+    }
   };
 
   function showToast(message) {
@@ -601,7 +635,10 @@
       if (streamDown && state.streamStatus.error) phaseText += ' · ' + state.streamStatus.error;
     } else if (ov) {
       const phase = typeof ov.phase === 'string' ? ov.phase : '';
-      if (phase === 'guarding') {
+      if (state.v242.managedFlag === 0) {
+        phaseText = '已退出托管';
+        phaseTone = 'warn';
+      } else if (phase === 'guarding') {
         phaseText = '守护中';
         phaseTone = 'ok';
       } else if (/fail|error/i.test(phase)) {
@@ -617,12 +654,20 @@
 
     let engineText = '引擎 --';
     let engineTone = '';
-    if (ov && typeof ov.engine === 'string' && ov.engine) {
+    if (state.v242.managedFlag === 0) {
+      engineText = '未托管';
+      engineTone = 'warn';
+    } else if (ov && typeof ov.engine === 'string' && ov.engine) {
       if (ov.engine === 'scene') {
         engineText = 'Scene';
         engineTone = 'accent';
       } else if (ov.engine === 'standalone') {
-        engineText = 'standalone';
+        if (state.v242.decision && state.v242.decision.backend === 'native') {
+          engineText = 'native';
+          engineTone = 'accent';
+        } else {
+          engineText = 'standalone';
+        }
       } else {
         engineText = ov.engine;
       }
@@ -1178,7 +1223,12 @@
       if (s.modes) {
         state.modes = HPApp.normalizeModes(s.modes) || state.modes;
         state.modesLoaded = true; state.modesError = null;
+        state.v242.modeMeta = s.modes;
       }
+      if (s.governor !== undefined) state.v242.governor = s.governor;
+      if (s.decision !== undefined) state.v242.decision = s.decision;
+      if (s.dev !== undefined) state.v242.dev = s.dev;
+      if (s.managedFlag !== undefined) state.v242.managedFlag = s.managedFlag;
       state.overviewError = null;
       state.power.liveError = null;
     }
@@ -1194,11 +1244,16 @@
         if (Number.isFinite(frame.metrics.recordCount)) state.power.count = Math.max(0, frame.metrics.recordCount);
       }
       if (frame && frame.recorder) applyRecordStatus(frame.recorder);
+      if (frame && frame.governor !== undefined) state.v242.governor = frame.governor;
+      if (frame && frame.decision !== undefined) state.v242.decision = frame.decision;
+      if (frame && frame.dev !== undefined) state.v242.dev = frame.dev;
+      if (frame && frame.managedFlag !== undefined) state.v242.managedFlag = frame.managedFlag;
       state.overviewError = null;
     }
     if (patch.modes) {
       const normalized = HPApp.normalizeModes(patch.modes);
       if (normalized) { state.modes = normalized; state.modesLoaded = true; state.modesError = null; }
+      state.v242.modeMeta = patch.modes;
     }
     if (state.activeTab === 'power' && state.connected) {
       state.power.live = Object.assign({}, state.power.live || {}, state.overview || {});
@@ -1207,6 +1262,8 @@
       sampleFromOverview(state.overview);
     }
     renderHeader(); renderOverview(); renderScheduleState(); renderAppsErrorState(); updateAppControlLocks();
+    renderGovernorStrip(); renderDevVisibility();
+    if (state.activeTab === 'developer') renderDevPage();
     if (state.activeTab === 'power') { renderPowerAnalytics(); renderRecorder(); }
   }
 
@@ -2150,6 +2207,769 @@
   }
 
   // ---------------------------------------------------------------------------
+  // v2.4.2 WebUI wiring: §4 F2 governor strip, §5 F3 managed switch, §6 F4
+  // rules page, §7 F5 developer page, P1-4 compat notice.
+  // Every input goes through api.js -> webapi.sh allowlist actions; JS never
+  // builds or executes a shell command string itself.
+  // ---------------------------------------------------------------------------
+
+  const V242_POLL_MS = 500;
+  const V242_DEV_TRIAL_SECONDS = 15;
+  const V242_DEV_FIELDS = [
+    { key: 'minKHz', label: 'minKHz', kind: 'triple', hint: '3 簇最低频率（Hz）' },
+    { key: 'maxKHz', label: 'maxKHz', kind: 'triple', hint: '3 簇最高频率（Hz）' },
+    { key: 'gpuIndex', label: 'gpuIndex', kind: 'number', hint: 'GPU 索引' },
+    { key: 'ddrHz', label: 'ddrHz', kind: 'number', hint: 'DDR 频率（Hz）' },
+    { key: 'eas', label: 'eas', kind: 'triple', hint: '3 簇 EAS 值' },
+    { key: 'topApp', label: 'topApp', kind: 'text', hint: 'cpuset 文本，如 0-7' },
+    { key: 'foreground', label: 'foreground', kind: 'text', hint: 'cpuset 文本' },
+    { key: 'background', label: 'background', kind: 'text', hint: 'cpuset 文本' },
+    { key: 'systemBackground', label: 'systemBackground', kind: 'text', hint: 'cpuset 文本' },
+    { key: 'cpu6Online', label: 'cpu6Online', kind: 'bool', hint: 'true / false' },
+    { key: 'cpu7Online', label: 'cpu7Online', kind: 'bool', hint: 'true / false' }
+  ];
+
+  function v242ErrText(err) {
+    var msg = errorMessage(err, '操作失败');
+    var errs = err && err.payload && Array.isArray(err.payload.errors) ? err.payload.errors : null;
+    if (errs && errs.length) msg += '：' + errs.slice(0, 6).join('；');
+    return msg;
+  }
+
+  function v242LevelWord(level) {
+    var n = Number(level);
+    if (n === 0) return '正常';
+    if (n === 1) return '暖';
+    if (n === 2) return '热';
+    if (n === 3) return '烫';
+    return '';
+  }
+
+  function renderGovernorStrip() {
+    var box = $('ovGovernorStrip');
+    if (!box) return;
+    var g = state.v242.governor;
+    if (!g) { box.hidden = true; return; }
+    box.hidden = false;
+    var enabled = g.enabled === true || g.enabled === 1 || g.enabled === '1';
+    if (!enabled) {
+      setText($('ovGovernorText'), '温控 governor：未启用');
+      setText($('ovGovernorDetail'), 'enabled=false' + (g.reason ? ' · reason=' + g.reason : ''));
+      return;
+    }
+    var lv = Number(g.level);
+    var soc = Number(g.soc_c);
+    var batt = Number(g.batt_c);
+    var line = '温控 governor：L' + (Number.isFinite(lv) ? lv : '?') + ' ' + (v242LevelWord(lv) || '?') +
+      ' ' + (Number.isFinite(soc) ? soc.toFixed(1) : '--') + '°C → 封顶 ' + (g.ceiling || '--');
+    setText($('ovGovernorText'), line);
+    var detail = 'enabled=' + String(g.enabled) + ' · level=' + (Number.isFinite(lv) ? lv : '--') +
+      ' · ceiling=' + (g.ceiling || '--') + ' · soc_c=' + (Number.isFinite(soc) ? soc.toFixed(1) : '--') +
+      ' · batt_c=' + (Number.isFinite(batt) ? batt.toFixed(1) : '--') + ' · reason=' + (g.reason || '--');
+    var d = state.v242.decision;
+    if (d) {
+      var des = d.desired;
+      if (des && typeof des === 'object' && des.mode) detail += ' · decision.desired=' + des.mode;
+      else if (typeof des === 'string') detail += ' · decision.desired=' + des;
+      if (typeof d.effective === 'string') detail += ' · decision.effective=' + d.effective;
+      if (typeof d.source === 'string') detail += ' · decision.source=' + d.source;
+      if (d.governor && d.governor.effective) detail += ' · governor.effective=' + d.governor.effective;
+    }
+    setText($('ovGovernorDetail'), detail);
+  }
+
+  function renderCompatNotice() {
+    var box = $('compatNotice');
+    if (!box) return;
+    var c = state.v242.compatNotice;
+    if (!c || c.present !== true) { box.hidden = true; return; }
+    var n = c.notice && typeof c.notice === 'object' ? c.notice : {};
+    var text = typeof n.message === 'string' && n.message
+      ? n.message
+      : 'v2.4.2 已换 native 调度，行为与 Scene 等价（见 parity）';
+    if (n.first_boot === true) {
+      text += '（首次启动：默认 backend=' + (n.default_backend || 'native') +
+        '，切换入口：' + (n.switch_entry || 'ctl.sh backend native|scene') + '）';
+    }
+    box.textContent = text;
+    box.hidden = false;
+  }
+
+  // governor-status / decision-status print plain JSON (no {ok:true} envelope),
+  // so read them through invokeRaw and accept the document as-is.
+  function v242RawRead(command) {
+    if (typeof api.invokeRaw !== 'function') return Promise.reject(new HPApp.HpApiError('只读接口不可用', 'NO_RAW'));
+    return api.invokeRaw(command, []).then(function (raw) {
+      var text = typeof raw === 'string' ? raw : (raw && typeof raw.stdout === 'string' ? raw.stdout : null);
+      if (text === null) return raw;
+      var parsed = JSON.parse(text);
+      if (parsed && parsed.ok === false) throw new HPApp.HpApiError(String(parsed.error || '读取失败'), String(parsed.code || 'BACKEND_ERROR'));
+      return parsed;
+    });
+  }
+
+  function loadV242Status() {
+    if (!state.connected) return Promise.resolve();
+    return Promise.all([
+      v242RawRead('governor-status').then(function (d) { if (d) state.v242.governor = d; renderGovernorStrip(); }).catch(function () {}),
+      v242RawRead('decision-status').then(function (d) { if (d) state.v242.decision = d; renderGovernorStrip(); }).catch(function () {}),
+      api.compatNotice().then(function (d) { state.v242.compatNotice = d || null; renderCompatNotice(); }).catch(function () {})
+    ]);
+  }
+
+  function v242ParseManage(detail) {
+    var text = detail === undefined || detail === null ? '' : String(detail);
+    var out = { flag: null, state: '' };
+    var fm = /(?:^|\s)managed_flag\s*=\s*([0-9]+)(?=\s|$)/.exec(text);
+    if (fm) out.flag = Number(fm[1]) === 0 ? 0 : (Number(fm[1]) === 1 ? 1 : null);
+    var sm = /(?:^|\s)state\s*=\s*([A-Za-z_-]+)(?=\s|$)/.exec(text);
+    if (sm) out.state = sm[1];
+    return out;
+  }
+
+  function renderManage() {
+    var parsed = v242ParseManage(state.v242.manageDetail);
+    var has = parsed.flag !== null;
+    var pill = $('manageStatePill');
+    if (pill) setText(pill, has ? (parsed.flag === 1 ? '托管中' : '已退出') : (state.v242.manageLoading ? '读取中…' : '未知'));
+    setText($('manageFlagText'), has ? String(parsed.flag) + (parsed.flag === 1 ? '（托管中）' : '（已退出）') : '--');
+    setText($('manageStateText'), parsed.state || '--');
+    var help = $('manageHelpText');
+    if (help) {
+      help.textContent = has && parsed.flag === 0
+        ? '已退出托管：controller 已停止写入（state=' + (parsed.state || 'released') + '）。点击「恢复托管」重新进入。'
+        : '点击「退出托管」将停止 controller 写入；确认后执行，可再次点击恢复托管。';
+    }
+    var btn = $('manageToggleBtn');
+    if (btn) {
+      btn.textContent = has && parsed.flag === 0 ? '恢复托管' : '退出托管';
+      btn.disabled = !state.connected || state.v242.manageBusy || !has;
+    }
+    var errBox = $('manageError');
+    if (errBox) {
+      errBox.textContent = state.v242.manageError || '';
+      errBox.hidden = !state.v242.manageError;
+    }
+  }
+
+  function loadManageStatus() {
+    if (!state.connected || state.v242.manageLoading) return Promise.resolve();
+    state.v242.manageLoading = true;
+    renderManage();
+    return api.manageStatus().then(function (d) {
+      state.v242.manageDetail = d && d.detail !== undefined ? d.detail : '';
+      state.v242.manageLoaded = true;
+      state.v242.manageError = null;
+      var parsedFlag = v242ParseManage(state.v242.manageDetail).flag;
+      if (parsedFlag !== null) state.v242.managedFlag = parsedFlag;
+    }).catch(function (err) {
+      state.v242.manageError = v242ErrText(err);
+    }).then(function () {
+      state.v242.manageLoading = false;
+      renderManage();
+      renderHeader();
+    });
+  }
+
+  async function onManageToggle() {
+    if (state.v242.manageBusy) return;
+    if (!ensureConnected()) return;
+    var parsed = v242ParseManage(state.v242.manageDetail);
+    if (parsed.flag === null) { state.v242.manageError = '尚未读到 managed.flag 状态'; renderManage(); return; }
+    var goingOff = parsed.flag === 1;
+    var question = goingOff
+      ? '确认退出托管？退出后 controller 停止写入所有调度节点（managed.flag=0）。'
+      : '确认恢复托管？将重新进入托管并恢复调度写入（managed.flag=1）。';
+    if (typeof window.confirm === 'function' && !window.confirm(question)) return;
+    state.v242.manageBusy = true;
+    state.v242.manageError = null;
+    renderManage();
+    try {
+      if (goingOff) await api.manageOff(); else await api.manageOn();
+      showToast(goingOff ? '已退出托管' : '已恢复托管');
+      state.v242.manageLoading = false;
+      await loadManageStatus();
+    } catch (err) {
+      state.v242.manageError = v242ErrText(err);
+    } finally {
+      state.v242.manageBusy = false;
+      renderManage();
+    }
+  }
+
+  function v242RuleDoc() {
+    var d = state.v242.rulesDoc;
+    if (d && typeof d === 'object' && Array.isArray(d.rules)) return d;
+    return { schema: 1, revision: 0, rules: [] };
+  }
+
+  function v242RuleCopy(rule) {
+    var m = rule && rule.match ? rule.match : {};
+    var s = rule && rule.set ? rule.set : {};
+    return {
+      id: rule && rule.id ? String(rule.id) : '',
+      enabled: rule && rule.enabled === false ? false : true,
+      priority: Number(rule && rule.priority) || 100,
+      match: { package: m.package || '', activity: m.activity === undefined ? null : m.activity },
+      set: { mode: s.mode || 'performance', note: s.note === undefined ? '' : String(s.note) }
+    };
+  }
+
+  function v242RuleDocCopy(doc) {
+    var out = { schema: 1, revision: doc && doc.revision !== undefined ? doc.revision : 0, rules: [] };
+    var list = doc && Array.isArray(doc.rules) ? doc.rules : [];
+    for (var i = 0; i < list.length; i += 1) out.rules.push(v242RuleCopy(list[i]));
+    return out;
+  }
+
+  function renderRulePackageOptions() {
+    var pick = $('rulePackagePick');
+    var list = $('rulePackageOptions');
+    var items = state.apps && Array.isArray(state.apps.items) ? state.apps.items : [];
+    if (pick) {
+      clearChildren(pick);
+      var first = document.createElement('option');
+      first.value = '';
+      first.textContent = '-- 选择已装应用 --';
+      pick.appendChild(first);
+      for (var i = 0; i < items.length && i < 200; i += 1) {
+        var it = items[i] || {};
+        var pkg = typeof it.package === 'string' ? it.package : '';
+        if (!pkg) continue;
+        var opt = document.createElement('option');
+        opt.value = pkg;
+        opt.textContent = (it.label ? String(it.label) + ' · ' : '') + pkg;
+        pick.appendChild(opt);
+      }
+    }
+    if (list) {
+      clearChildren(list);
+      for (var j = 0; j < items.length && j < 500; j += 1) {
+        var p2 = items[j] && items[j].package;
+        if (!p2) continue;
+        var o = document.createElement('option');
+        o.value = String(p2);
+        list.appendChild(o);
+      }
+    }
+  }
+
+  function v242RuleButton(text, action, index) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'btn secondary';
+    b.setAttribute('data-rule-action', action);
+    b.setAttribute('data-rule-index', String(index));
+    b.textContent = text;
+    return b;
+  }
+
+  function renderRules() {
+    var errBox = $('rulesError');
+    if (errBox) { errBox.textContent = state.v242.rulesError || ''; errBox.hidden = !state.v242.rulesError; }
+    var noteBox = $('rulesNote');
+    if (noteBox) { noteBox.textContent = state.v242.rulesNote || ''; noteBox.hidden = !state.v242.rulesNote; }
+    var doc = v242RuleDoc();
+    var rules = doc.rules || [];
+    setText($('rulesCount'), String(rules.length) + ' 条');
+    var tbody = $('rulesTbody');
+    if (tbody) {
+      clearChildren(tbody);
+      for (var i = 0; i < rules.length; i += 1) {
+        var r = rules[i] || {};
+        var tr = document.createElement('tr');
+        var enabled = r.enabled === false ? '停用' : '启用';
+        var m = r.match || {};
+        var s = r.set || {};
+        var cells = [enabled, m.package || '', m.activity || '*', s.mode || '', s.note || ''];
+        for (var c = 0; c < cells.length; c += 1) tr.appendChild(el('td', '', cells[c]));
+        var ops = el('td', 'rule-ops');
+        ops.appendChild(v242RuleButton('编辑', 'edit', i));
+        ops.appendChild(v242RuleButton('删除', 'delete', i));
+        ops.appendChild(v242RuleButton(enabled === '启用' ? '停用' : '启用', 'toggle', i));
+        tr.appendChild(ops);
+        tbody.appendChild(tr);
+      }
+    }
+    var empty = $('rulesEmpty');
+    if (empty) empty.hidden = rules.length !== 0;
+    var idx = Number($('ruleEditIndex') && $('ruleEditIndex').value);
+    setText($('ruleFormTitle'), Number.isFinite(idx) && idx >= 0 ? '编辑规则' : '新增规则');
+    renderRulePackageOptions();
+  }
+
+  function loadRulesStatus() {
+    if (!state.connected || state.v242.rulesLoading) return Promise.resolve();
+    state.v242.rulesLoading = true;
+    return api.rulesStatus().then(function (d) {
+      state.v242.rulesDoc = d && d.rules ? d.rules : { schema: 1, revision: 0, rules: [] };
+      state.v242.rulesLoaded = true;
+      state.v242.rulesError = null;
+    }).catch(function (err) {
+      state.v242.rulesError = v242ErrText(err);
+    }).then(function () {
+      state.v242.rulesLoading = false;
+      renderRules();
+    });
+  }
+
+  async function v242CommitRules(doc, okText) {
+    if (state.v242.rulesBusy) return;
+    state.v242.rulesBusy = true;
+    state.v242.rulesError = null;
+    state.v242.rulesNote = null;
+    renderRules();
+    try {
+      var res = await api.rulesSave(doc);
+      state.v242.rulesNote = (okText || '已保存') + '（revision ' + res.revision + '，' + res.count + ' 条），下一 tick 生效';
+      state.v242.rulesLoading = false;
+      await loadRulesStatus();
+      showToast(state.v242.rulesNote);
+    } catch (err) {
+      state.v242.rulesError = v242ErrText(err);
+    } finally {
+      state.v242.rulesBusy = false;
+      renderRules();
+    }
+  }
+
+  function v242SetRuleEdit(index) {
+    var input = $('ruleEditIndex');
+    if (input) input.value = String(index);
+  }
+
+  function v242OpenRuleEditor(open) {
+    var fold = $('ruleEditorFold');
+    if (fold) fold.open = !!open;
+  }
+
+  function onRuleNew() {
+    v242SetRuleEdit(-1);
+    if ($('ruleEnabled')) $('ruleEnabled').checked = true;
+    if ($('rulePackage')) $('rulePackage').value = '';
+    if ($('ruleActivity')) $('ruleActivity').value = '';
+    if ($('ruleMode')) $('ruleMode').value = 'performance';
+    if ($('rulePriority')) $('rulePriority').value = '100';
+    if ($('ruleNote')) $('ruleNote').value = '';
+    state.v242.rulesError = null;
+    state.v242.rulesNote = null;
+    v242OpenRuleEditor(true);
+    renderRules();
+  }
+
+  function onRuleEdit(index) {
+    var rules = v242RuleDoc().rules || [];
+    var r = rules[index];
+    if (!r) return;
+    var c = v242RuleCopy(r);
+    v242SetRuleEdit(index);
+    if ($('ruleEnabled')) $('ruleEnabled').checked = c.enabled;
+    if ($('rulePackage')) $('rulePackage').value = c.match.package || '';
+    if ($('ruleActivity')) $('ruleActivity').value = c.match.activity || '';
+    if ($('ruleMode')) $('ruleMode').value = c.set.mode || 'performance';
+    if ($('rulePriority')) $('rulePriority').value = String(c.priority || 100);
+    if ($('ruleNote')) $('ruleNote').value = c.set.note || '';
+    v242OpenRuleEditor(true);
+    renderRules();
+  }
+
+  async function onRuleDelete(index) {
+    var doc = v242RuleDocCopy(v242RuleDoc());
+    if (!doc.rules[index]) return;
+    if (typeof window.confirm === 'function' && !window.confirm('确认删除第 ' + (index + 1) + ' 条规则？')) return;
+    doc.rules.splice(index, 1);
+    await v242CommitRules(doc, '已删除规则');
+  }
+
+  async function onRuleToggle(index) {
+    var doc = v242RuleDocCopy(v242RuleDoc());
+    if (!doc.rules[index]) return;
+    doc.rules[index].enabled = doc.rules[index].enabled === false;
+    await v242CommitRules(doc, doc.rules[index].enabled ? '已启用规则' : '已停用规则');
+  }
+
+  function onRuleSave() {
+    if (state.v242.rulesBusy) return;
+    var idx = Number($('ruleEditIndex') && $('ruleEditIndex').value);
+    if (!Number.isFinite(idx)) idx = -1;
+    var pkg = $('rulePackage') ? String($('rulePackage').value || '').trim() : '';
+    if (!pkg) { state.v242.rulesError = '包名不能为空'; renderRules(); return; }
+    var doc = v242RuleDocCopy(v242RuleDoc());
+    var old = idx >= 0 ? doc.rules[idx] : null;
+    var id = old && old.id ? old.id : 'r-' + Date.now().toString(36) + '-' + (++state.v242.ruleSeq);
+    var rule = {
+      id: id,
+      enabled: !$('ruleEnabled') || $('ruleEnabled').checked,
+      priority: Math.max(1, Math.min(999, parseInt($('rulePriority') && $('rulePriority').value, 10) || 100)),
+      match: {
+        package: pkg,
+        activity: $('ruleActivity') && String($('ruleActivity').value || '').trim() ? String($('ruleActivity').value).trim() : null
+      },
+      set: {
+        mode: $('ruleMode') ? $('ruleMode').value : 'performance',
+        note: $('ruleNote') ? String($('ruleNote').value || '') : ''
+      }
+    };
+    if (idx >= 0) doc.rules[idx] = rule; else doc.rules.push(rule);
+    v242CommitRules(doc, idx >= 0 ? '已更新规则' : '已新增规则').then(function () {
+      if (!state.v242.rulesError) { v242SetRuleEdit(-1); v242OpenRuleEditor(false); renderRules(); }
+    });
+  }
+
+  function onRulesExport() {
+    var box = $('rulesJsonBox');
+    if (box) box.value = JSON.stringify(v242RuleDoc(), null, 2);
+    state.v242.rulesNote = '已导出到下方文本框（不写设备）';
+    state.v242.rulesError = null;
+    renderRules();
+  }
+
+  function onRulesImport() {
+    var box = $('rulesJsonBox');
+    var text = box ? String(box.value || '').trim() : '';
+    if (!text) { state.v242.rulesError = '请先在文本框粘贴规则 JSON'; renderRules(); return; }
+    var doc;
+    try { doc = JSON.parse(text); } catch (e) { state.v242.rulesError = 'JSON 解析失败：' + e.message; renderRules(); return; }
+    if (!doc || typeof doc !== 'object' || !Array.isArray(doc.rules)) { state.v242.rulesError = '规则 JSON 需包含 rules 数组'; renderRules(); return; }
+    v242CommitRules(doc, '已导入规则');
+  }
+
+  async function onRulesClear() {
+    if (state.v242.rulesBusy) return;
+    if (typeof window.confirm === 'function' && !window.confirm('确认清空全部自定义规则？此操作不可撤销。')) return;
+    state.v242.rulesBusy = true;
+    state.v242.rulesError = null;
+    try {
+      await api.rulesClear();
+      state.v242.rulesNote = '已清空全部规则，下一 tick 生效';
+      state.v242.rulesLoading = false;
+      await loadRulesStatus();
+    } catch (err) {
+      state.v242.rulesError = v242ErrText(err);
+    } finally {
+      state.v242.rulesBusy = false;
+      renderRules();
+    }
+  }
+
+  function v242ModeList() {
+    var raw = state.v242.modeMeta;
+    if (raw && raw.modes) {
+      if (Array.isArray(raw.modes)) return raw.modes;
+      var ids = ['powersave', 'balance', 'performance', 'fast', 'pedestal'];
+      var out = [];
+      for (var i = 0; i < ids.length; i += 1) if (raw.modes[ids[i]]) out.push(raw.modes[ids[i]]);
+      return out;
+    }
+    if (state.modes && Array.isArray(state.modes.modes)) return state.modes.modes;
+    return [];
+  }
+
+  function v242ModeById(id) {
+    var list = v242ModeList();
+    for (var i = 0; i < list.length; i += 1) if (list[i] && list[i].id === id) return list[i];
+    return null;
+  }
+
+  function populateDevCopyModes() {
+    var sel = $('devCopyMode');
+    if (!sel) return;
+    var cur = sel.value;
+    clearChildren(sel);
+    var list = v242ModeList();
+    for (var i = 0; i < list.length; i += 1) {
+      var m = list[i] || {};
+      if (!m.id) continue;
+      var opt = document.createElement('option');
+      opt.value = m.id;
+      opt.textContent = (m.label || m.id) + ' · ' + m.id;
+      sel.appendChild(opt);
+    }
+    if (cur) sel.value = cur;
+  }
+
+  function v242DevRangeText(def) {
+    var hw = state.v242.devHw;
+    if (!hw) return def.hint;
+    var khz = hw.khz;
+    if ((def.key === 'minKHz' || def.key === 'maxKHz') && Array.isArray(khz)) {
+      var parts = [];
+      for (var i = 0; i < khz.length; i += 1) {
+        var a = khz[i] && khz[i].length ? khz[i][0] : '--';
+        var b = khz[i] && khz[i].length ? khz[i][khz[i].length - 1] : '--';
+        parts.push('簇' + i + ': ' + a + '–' + b);
+      }
+      return '可用范围（mode-metadata）：' + parts.join(' · ');
+    }
+    if (def.key === 'gpuIndex' && hw.gpuIndexToMHz) {
+      var gp = [];
+      Object.keys(hw.gpuIndexToMHz).forEach(function (k) { gp.push(k + '→' + hw.gpuIndexToMHz[k] + 'MHz'); });
+      return '可选 gpuIndex：' + gp.join(' · ');
+    }
+    if (def.key === 'ddrHz' && Array.isArray(hw.ddr)) return '可选 ddrHz：' + hw.ddr.join(' / ');
+    if (def.key === 'cpu6Online' || def.key === 'cpu7Online') return 'true / false（硬件支持：' + (hw[def.key] === false ? '否' : '是') + '）';
+    if (def.key === 'eas') return '3 个整数（0-100），3 簇各一个';
+    if (def.key === 'topApp' || def.key === 'foreground' || def.key === 'background' || def.key === 'systemBackground') {
+      return 'cpuset 文本，如 0-7、0-3,6-7';
+    }
+    return def.hint;
+  }
+
+  function ensureDevFieldsBuilt() {
+    var tbody = $('devFieldRows');
+    if (!tbody || tbody.children.length) return;
+    for (var i = 0; i < V242_DEV_FIELDS.length; i += 1) {
+      var def = V242_DEV_FIELDS[i];
+      var tr = document.createElement('tr');
+      tr.appendChild(el('td', '', def.label));
+      var vd = document.createElement('td');
+      if (def.kind === 'triple') {
+        for (var j = 0; j < 3; j += 1) {
+          var inp = document.createElement('input');
+          inp.type = 'number'; inp.className = 'dev-input'; inp.id = 'dev_' + def.key + '_' + j;
+          inp.setAttribute('data-dev-field', def.key); inp.setAttribute('data-dev-index', String(j));
+          vd.appendChild(inp);
+        }
+      } else if (def.kind === 'bool') {
+        var cb = document.createElement('input'); cb.type = 'checkbox'; cb.id = 'dev_' + def.key;
+        cb.setAttribute('data-dev-field', def.key); vd.appendChild(cb);
+      } else {
+        var inp2 = document.createElement('input'); inp2.type = def.kind === 'number' ? 'number' : 'text';
+        inp2.className = 'dev-input'; inp2.id = 'dev_' + def.key;
+        inp2.setAttribute('data-dev-field', def.key); vd.appendChild(inp2);
+      }
+      tr.appendChild(vd);
+      var rd = el('td', '', '');
+      var span = document.createElement('span'); span.id = 'devRange_' + def.key;
+      rd.appendChild(span); tr.appendChild(rd); tbody.appendChild(tr);
+    }
+  }
+
+  function updateDevFieldRanges() {
+    for (var i = 0; i < V242_DEV_FIELDS.length; i += 1) {
+      var def = V242_DEV_FIELDS[i];
+      setText($('devRange_' + def.key), v242DevRangeText(def));
+    }
+  }
+
+  function v242DevValues(profile) {
+    for (var i = 0; i < V242_DEV_FIELDS.length; i += 1) {
+      var def = V242_DEV_FIELDS[i];
+      if (def.kind === 'triple') {
+        var arr = Array.isArray(profile[def.key]) ? profile[def.key] : [0, 0, 0];
+        for (var j = 0; j < 3; j += 1) { var n = $('dev_' + def.key + '_' + j); if (n) n.value = arr[j] === undefined ? '' : String(arr[j]); }
+      } else if (def.kind === 'bool') { var c = $('dev_' + def.key); if (c) c.checked = profile[def.key] === true; }
+      else { var t = $('dev_' + def.key); if (t) t.value = profile[def.key] === undefined || profile[def.key] === null ? '' : String(profile[def.key]); }
+    }
+  }
+
+  function v242DevReadForm() {
+    var p = { id: state.v242.devFormId || ('dev-' + Date.now().toString(36) + '-' + (++state.v242.devSeq)),
+      basedOn: state.v242.devBasedOn || 'balance', locked: false };
+    for (var i = 0; i < V242_DEV_FIELDS.length; i += 1) {
+      var def = V242_DEV_FIELDS[i];
+      if (def.kind === 'triple') {
+        var arr = [];
+        for (var j = 0; j < 3; j += 1) { var n = $('dev_' + def.key + '_' + j); arr.push(parseInt(n && n.value, 10)); }
+        p[def.key] = arr;
+      } else if (def.kind === 'bool') { var c = $('dev_' + def.key); p[def.key] = !!(c && c.checked); }
+      else if (def.kind === 'number') { var t = $('dev_' + def.key); p[def.key] = parseInt(t && t.value, 10); }
+      else { var u = $('dev_' + def.key); p[def.key] = u ? String(u.value || '').trim() : ''; }
+    }
+    return p;
+  }
+
+  function v242DevFromMode(mode) {
+    var p = { id: 'dev-' + mode.id + '-' + Date.now().toString(36) + '-' + (++state.v242.devSeq),
+      basedOn: mode.id, locked: false };
+    var keys = ['minKHz', 'maxKHz', 'gpuIndex', 'ddrHz', 'eas', 'topApp', 'foreground', 'background', 'systemBackground', 'cpu6Online', 'cpu7Online'];
+    for (var i = 0; i < keys.length; i += 1) p[keys[i]] = mode[keys[i]];
+    return p;
+  }
+
+  function renderDevTrialCountdown() {
+    var node = $('devTrialCountdown');
+    if (!node) return;
+    var t = state.v242.devTrial;
+    if (!t || !t.expires) { node.textContent = '试运行倒计时：--'; return; }
+    var left = Math.ceil(Number(t.expires) - Date.now() / 1000);
+    node.textContent = left > 0 ? '试运行倒计时：' + left + ' 秒' : '试运行已结束';
+  }
+
+  function renderDevPage() {
+    ensureDevFieldsBuilt();
+    updateDevFieldRanges();
+    populateDevCopyModes();
+    var errBox = $('devError');
+    if (errBox) { errBox.textContent = state.v242.devError || ''; errBox.hidden = !state.v242.devError; }
+    var noteBox = $('devNote');
+    if (noteBox) { noteBox.textContent = state.v242.devNote || ''; noteBox.hidden = !state.v242.devNote; }
+    setText($('devProfileId'), state.v242.devFormId || '未选择');
+    var stateLabel = '草稿';
+    if (state.v242.devTrial && state.v242.devTrial.id) stateLabel = '试运行中';
+    setText($('devProfileState'), stateLabel);
+    var busy = state.v242.devBusy;
+    ['devTrialBtn', 'devSaveBtn', 'devLockBtn', 'devRestoreBtn', 'devCopyBtn'].forEach(function (id) {
+      var b = $(id); if (b) b.disabled = !state.connected || busy;
+    });
+    renderDevTrialCountdown();
+  }
+
+  function v242DevVisible() {
+    return !!(state.v242.dev && state.v242.dev.enabled === true);
+  }
+
+  function renderDevVisibility() {
+    var btn = $('tab-developer');
+    if (!btn) return;
+    var on = v242DevVisible();
+    btn.hidden = !on;
+    if (!on && state.activeTab === 'developer') { state.activeTab = 'overview'; activateTabUI('overview'); }
+  }
+
+  function loadDevStatus() {
+    if (!state.connected || state.v242.devStatusLoading) return Promise.resolve();
+    state.v242.devStatusLoading = true;
+    return api.devStatus().then(function (d) {
+      state.v242.devTrial = d && d.trial === true ? d.detail : null;
+    }).catch(function () {}).then(function () {
+      state.v242.devStatusLoading = false;
+      if (state.activeTab === 'developer') renderDevTrialCountdown();
+    });
+  }
+
+  async function loadDevPage() {
+    if (!state.v242.devLoaded && !state.v242.devLoading) {
+      state.v242.devLoading = true;
+      try {
+        var r = await api.devProfiles();
+        state.v242.devDoc = r.doc || { schema: 1, revision: 0, profiles: [] };
+        state.v242.devHw = r.hw || null;
+        state.v242.devLoaded = true;
+        state.v242.devError = null;
+      } catch (err) { state.v242.devError = v242ErrText(err); }
+      finally { state.v242.devLoading = false; }
+    }
+    loadDevStatus();
+    renderDevPage();
+  }
+
+  function onDevCopy() {
+    var sel = $('devCopyMode');
+    var id = sel ? sel.value : '';
+    var m = v242ModeById(id);
+    if (!m) { state.v242.devError = '请选择要复制的档位'; renderDevPage(); return; }
+    var p = v242DevFromMode(m);
+    state.v242.devFormId = p.id;
+    state.v242.devBasedOn = m.id;
+    state.v242.devError = null;
+    state.v242.devNote = '已从 ' + m.id + ' 复制新建（草稿）';
+    v242DevValues(p);
+    renderDevPage();
+  }
+
+  async function onDevTrial() {
+    if (state.v242.devBusy) return;
+    var p = v242DevReadForm();
+    state.v242.devBusy = true; state.v242.devError = null; renderDevPage();
+    try {
+      var res = await api.devTrial(p, { basedOn: state.v242.devBasedOn || 'balance', duration: V242_DEV_TRIAL_SECONDS });
+      state.v242.devTrial = { id: res.id, expires: res.expires, duration: res.duration };
+      state.v242.devNote = '试运行 ' + res.duration + ' 秒（倒计时结束自动回退）';
+      showToast('已开始试运行');
+    } catch (err) { state.v242.devError = v242ErrText(err); }
+    finally { state.v242.devBusy = false; renderDevPage(); }
+  }
+
+  async function onDevSave() {
+    if (state.v242.devBusy) return;
+    var p = v242DevReadForm();
+    state.v242.devBusy = true; state.v242.devError = null; renderDevPage();
+    try {
+      var res = await api.devSave(p);
+      state.v242.devFormId = p.id;
+      state.v242.devNote = '已保存 ' + p.id + '（revision ' + res.revision + '）';
+      var r = await api.devProfiles();
+      state.v242.devDoc = r.doc; state.v242.devHw = r.hw || state.v242.devHw;
+      showToast('开发者档案已保存');
+    } catch (err) { state.v242.devError = v242ErrText(err); }
+    finally { state.v242.devBusy = false; renderDevPage(); }
+  }
+
+  async function onDevLock() {
+    if (state.v242.devBusy) return;
+    if (!state.v242.devFormId) { state.v242.devError = '请先保存档案再锁定'; renderDevPage(); return; }
+    state.v242.devBusy = true; state.v242.devError = null; renderDevPage();
+    try {
+      await api.devLock(state.v242.devFormId);
+      state.v242.devNote = '已锁定：' + state.v242.devFormId;
+      var r = await api.devProfiles();
+      state.v242.devDoc = r.doc; state.v242.devHw = r.hw || state.v242.devHw;
+      showToast('档案已锁定');
+    } catch (err) { state.v242.devError = v242ErrText(err); }
+    finally { state.v242.devBusy = false; renderDevPage(); }
+  }
+
+  async function onDevRestore() {
+    if (state.v242.devBusy) return;
+    if (typeof window.confirm === 'function' && !window.confirm('确认恢复默认档？将清空全部开发者档案并退出试运行。')) return;
+    state.v242.devBusy = true; state.v242.devError = null; renderDevPage();
+    try {
+      await api.devRestore();
+      state.v242.devTrial = null; state.v242.devFormId = null; state.v242.devBasedOn = null;
+      state.v242.devNote = '已恢复默认档';
+      var r = await api.devProfiles();
+      state.v242.devDoc = r.doc; state.v242.devHw = r.hw || state.v242.devHw;
+    } catch (err) { state.v242.devError = v242ErrText(err); }
+    finally { state.v242.devBusy = false; renderDevPage(); }
+  }
+
+  function bindV242Events() {
+    var on = function (id, evt, handler) { var n = $(id); if (n) n.addEventListener(evt, handler); };
+    on('manageToggleBtn', 'click', onManageToggle);
+    on('rulesRefreshBtn', 'click', loadRulesStatus);
+    on('ruleSaveBtn', 'click', onRuleSave);
+    on('ruleNewBtn', 'click', onRuleNew);
+    on('ruleCancelBtn', 'click', function () { onRuleNew(); v242OpenRuleEditor(false); });
+    on('rulesExportBtn', 'click', onRulesExport);
+    on('rulesImportBtn', 'click', onRulesImport);
+    on('rulesClearBtn', 'click', onRulesClear);
+    on('rulePackagePick', 'change', function () {
+      if ($('rulePackagePick') && $('rulePackagePick').value && $('rulePackage')) $('rulePackage').value = $('rulePackagePick').value;
+    });
+    on('devCopyBtn', 'click', onDevCopy);
+    on('devTrialBtn', 'click', onDevTrial);
+    on('devSaveBtn', 'click', onDevSave);
+    on('devLockBtn', 'click', onDevLock);
+    on('devRestoreBtn', 'click', onDevRestore);
+    var tbody = $('rulesTbody');
+    if (tbody) {
+      tbody.addEventListener('click', function (event) {
+        var btn = event.target && event.target.closest ? event.target.closest('button[data-rule-action]') : null;
+        if (!btn) return;
+        var i = Number(btn.getAttribute('data-rule-index'));
+        var action = btn.getAttribute('data-rule-action');
+        if (action === 'edit') onRuleEdit(i);
+        else if (action === 'delete') onRuleDelete(i);
+        else if (action === 'toggle') onRuleToggle(i);
+      });
+    }
+  }
+
+  function v242PollTick() {
+    if (!state.connected || isDocumentHidden()) return;
+    if (state.activeTab === 'schedule') {
+      if (!state.v242.rulesBusy && !state.v242.rulesLoading) loadRulesStatus();
+      if (!state.v242.manageBusy && !state.v242.manageLoading) loadManageStatus();
+    } else if (state.activeTab === 'developer') { renderDevTrialCountdown(); loadDevStatus(); }
+  }
+
+  function startV242Polling() {
+    if (state.v242.pollTimer) return;
+    state.v242.pollTimer = setInterval(v242PollTick, V242_POLL_MS);
+  }
+
+  // ---------------------------------------------------------------------------
   // Tabs, visibility and the single scheduling loop
   // ---------------------------------------------------------------------------
 
@@ -2168,7 +2988,8 @@
   }
 
   function switchTab(tab) {
-    if (tab !== 'overview' && tab !== 'schedule' && tab !== 'apps' && tab !== 'power') return;
+    if (tab !== 'overview' && tab !== 'schedule' && tab !== 'apps' && tab !== 'power' && tab !== 'developer') return;
+    if (tab === 'developer' && !v242DevVisible()) return;
     if (tab === state.activeTab) return;
     const previous = state.activeTab;
     if (previous === 'power') {
@@ -2183,6 +3004,11 @@
     if (tab === 'apps' && !state.apps.loaded && !state.apps.loading) loadApps({ refresh: false });
     if (tab === 'apps') { renderApps(); updateAppControlLocks(); }
     else if (tab === 'power') { renderPowerPage(); scheduleChartDraw(); }
+    else if (tab === 'schedule') {
+      renderManage(); loadManageStatus();
+      renderRules(); loadRulesStatus();
+      if (!state.apps.loaded && !state.apps.loading) loadApps({ refresh: false }).then(renderRules).catch(function () {});
+    } else if (tab === 'developer') { renderDevPage(); loadDevPage(); }
     startScreenRequests();
   }
 
@@ -2289,6 +3115,7 @@
     bindButton('recordStopBtn', onRecordStop);
     bindButton('recordReadBtn', onRecordRead);
     bindButton('recordClearBtn', onRecordClear);
+    bindV242Events();
 
     document.addEventListener('visibilitychange', onVisibilityChange);
     window.addEventListener('pagehide', stopScreenRequests);
@@ -2327,6 +3154,7 @@
     state.connected = typeof HPApp.hasBridge === 'function'
       ? HPApp.hasBridge()
       : !!(window.ksu && typeof window.ksu.exec === 'function');
+    startV242Polling();
 
     if (!state.connected) {
       state.modes = { modes: PREVIEW_MODES, camera: PREVIEW_CAMERA, version: 'v2.4.1' };
@@ -2343,6 +3171,7 @@
     renderAll();
     renderPowerPage();
     startScreenRequests();
+    loadV242Status();
   }
 
   if (document.readyState === 'loading') {
