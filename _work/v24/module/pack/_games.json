@@ -1,0 +1,173 @@
+{
+  "friendly": "游戏(Games)",
+  "call": [
+    [
+      "@preset",
+      "common_gaming"
+    ],
+    [
+      "/sys/module/mtk_fpsgo/parameters/p_perf",
+      "1"
+    ],
+    [
+      "/sys/module/mtk_fpsgo/parameters/better_perf",
+      "1"
+    ],
+    [
+      "/sys/kernel/fpsgo/fbt/enable_ceiling",
+      "#0"
+    ]
+  ],
+  "modes": [
+    {
+      "mode": [
+        "powersave"
+      ],
+      "call": [
+        [
+          "@cpu_freqs_max",
+          "#1400000",
+          "#1800000",
+          "#2000000"
+        ],
+        [
+          "@cpu_freqs_min",
+          "#400000",
+          "#622000",
+          "#798000"
+        ]
+      ],
+      "fas": {
+        "use": "whitelist",
+        "freq": [
+          "2000000",
+          "1800000"
+        ],
+        "big_min_freq": 798000,
+        "middle_min_freq": 622000
+      }
+    },
+    {
+      "mode": [
+        "balance"
+      ],
+      "call": [
+        [
+          "@cpu_freqs_max",
+          "#1500000",
+          "#2100000",
+          "#2300000"
+        ],
+        [
+          "@cpu_freqs_min",
+          "#500000",
+          "#622000",
+          "#798000"
+        ]
+      ],
+      "fas": {
+        "use": "whitelist",
+        "freq": [
+          "2300000",
+          "2100000"
+        ],
+        "big_min_freq": 798000,
+        "middle_min_freq": 622000
+      }
+    },
+    {
+      "mode": [
+        "performance"
+      ],
+      "call": [
+        [
+          "@cpu_freqs_max",
+          "#1600000",
+          "#2500000",
+          "#2700000"
+        ],
+        [
+          "@cpu_freqs_min",
+          "#500000",
+          "#622000",
+          "#798000"
+        ]
+      ],
+      "fas": {
+        "use": "whitelist",
+        "freq": [
+          "2700000",
+          "2500000"
+        ],
+        "big_min_freq": 798000,
+        "middle_min_freq": 622000
+      }
+    },
+    {
+      "mode": [
+        "fast"
+      ],
+      "call": [
+        [
+          "@governor",
+          "sugov_ext"
+        ],
+        [
+          "@cpu_freqs_max",
+          "#2100000",
+          "#2800000",
+          "#3100000"
+        ],
+        [
+          "@cpu_freqs_min",
+          "#700000",
+          "#800000",
+          "#798000"
+        ]
+      ],
+      "fas": {
+        "use": "whitelist",
+        "mode": "normal",
+        "freq": [
+          "3000000",
+          "2800000"
+        ],
+        "big_min_freq": 798000,
+        "middle_min_freq": 800000
+      }
+    },
+    {
+      "mode": [
+        "*"
+      ],
+      "call": [
+        [
+          "@governor",
+          "sugov_ext"
+        ],
+        [
+          "@cpu_freqs_max",
+          "#2100000",
+          "#3200000",
+          "#3400000"
+        ],
+        [
+          "@cpu_freqs_min",
+          "#700000",
+          "#800000",
+          "#798000"
+        ]
+      ],
+      "fas": {
+        "use": "whitelist",
+        "mode": "normal",
+        "freq": [
+          "3000000",
+          "2800000"
+        ],
+        "big_min_freq": 798000,
+        "middle_min_freq": 800000
+      }
+    }
+  ]
+}

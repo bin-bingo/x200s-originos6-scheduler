@@ -1,0 +1,78 @@
+--- original/powercfg.sh
++++ inactive/legacy-init.disabled.txt
+@@ -63,20 +63,7 @@
+ fi
+ chmod 444 /proc/perfmgr/global_reclaim
+ 
+-umount /proc/powerhal_cpu_ctrl/perfserv_freq
+-little_min=300000
+-middle_min=300000
+-big_min=300000
+-little_max=2700000
+-middle_max=3500000
+-big_max=4210000
+-echo "0 $little_min $little_max" > /proc/powerhal_cpu_ctrl/perfserv_freq
+-echo "4 $middle_min $middle_max" > /proc/powerhal_cpu_ctrl/perfserv_freq
+-echo "7 $big_min $big_max" > /proc/powerhal_cpu_ctrl/perfserv_freq
+-mount --bind /proc/powerhal_cpu_ctrl/enable_cpu_timing_hint /proc/powerhal_cpu_ctrl/perfserv_freq
+-lock_value "$middle_max $big_max" /sys/module/mtk_fpsgo/parameters/cpus_limit
+-lock_value "0:$little_max 1:$little_max 2:$little_max 3:$little_max 4:$middle_max 5:$middle_max 6:$middle_max 7:$big_max" /sys/kernel/qos_arbiter/parameters/cpu_max_freq
+-lock_value "0:$little_min 1:$little_min 2:$little_min 3:$little_min 4:$middle_min 5:$middle_min 6:$middle_min 7:$big_min" /sys/kernel/qos_arbiter/parameters/cpu_min_freq
++# Removed: conflicts with profile-owned frequency/core/cpuset controls.
+ # lock_value 1 /sys/module/mtk_fpsgo/parameters/better_perf
+ 
+ chmod 444 /sys/kernel/fpsgo/fbt/fbt_attr_by_pid
+@@ -97,24 +84,7 @@
+   chmod -R 444 $metis
+ fi
+ 
+-# echo 1 > /sys/module/mtk_core_ctl/parameters/policy_enable
+-lock_value 1 /sys/devices/system/cpu/cpu4/core_ctl/enable
+-echo 0  > /sys/devices/system/cpu/cpu4/core_ctl/consider_VIP
+-echo 90 > /sys/devices/system/cpu/cpu4/core_ctl/up_thres
+-echo 1 1 0 > /sys/devices/system/cpu/cpu4/core_ctl/not_preferred
+-echo 90 > /sys/devices/system/cpu/cpu4/core_ctl/thermal_up_thres
+-echo 90 > /sys/devices/system/cpu/cpu4/core_ctl/cpu_busy_up_thres
+-echo 70 > /sys/devices/system/cpu/cpu4/core_ctl/cpu_busy_down_thres
+-echo 90 > /sys/devices/system/cpu/cpu4/core_ctl/cpu_active_loading_thres
+-lock_value 3 /sys/devices/system/cpu/cpu4/core_ctl/max_cpus
+-lock_value 3 /sys/devices/system/cpu/cpu4/core_ctl/min_cpus
+-lock_value 0 /sys/devices/system/cpu/cpu4/core_ctl/enable
+-
+-lock_value 1 /sys/devices/system/cpu/cpu7/core_ctl/enable
+-lock_value 1 /sys/devices/system/cpu/cpu7/core_ctl/max_cpus
+-lock_value 1 /sys/devices/system/cpu/cpu7/core_ctl/min_cpus
+-lock_value 0 /sys/devices/system/cpu/cpu7/core_ctl/enable
+-
++# Removed: conflicts with profile-owned frequency/core/cpuset controls.
+ # vivo
+ if [[ -e /sys/module/vivo_board_info ]] || [[ -e /sys/module/vivo_display ]]; then
+   stop vivo-vperf-hal-1-0
+@@ -245,26 +215,7 @@
+ # echo "slbc_force 0x80640001" > /proc/slbc/dbg_slbc
+ set_slc_force_ratio 0 100
+ 
+-set_cpuset(){
+-  pgrep -f $1 | while read pid; do
+-    echo $pid > /dev/cpuset/$2/cgroup.procs
+-    ls /proc/$pid/task | while read tid
+-    do
+-      echo $tid > /dev/cpuset/$2/tasks
+-    done
+-  done
+-}
+-
+-mkdir /dev/cpuset/top-app/7
+-echo 7 > /dev/cpuset/top-app/7/cpus
+-echo 0 > /dev/cpuset/top-app/7/mems
+-
+-set_cpuset touch_report 'foreground'
+-set_cpuset surfaceflinger 'foreground'
+-set_cpuset system_server 'foreground'
+-set_cpuset update_engine 'top-app/7'
+-set_cpuset vendor.qti.hardware.display.composer-service 'foreground'
+-
++# Removed: conflicts with profile-owned frequency/core/cpuset controls.
+ for file in ls /sys/kernel/fpsgo/fbt/*limit*
+ do
+   lock_value 0 $file

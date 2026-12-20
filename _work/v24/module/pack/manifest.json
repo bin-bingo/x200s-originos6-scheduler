@@ -1,0 +1,26 @@
+{
+  "version": "v2.4.1 (天玑9400+ X200s · 小目丁衤当二改)",
+  "versionCode": 2026121901,
+  "author": "小目丁衤当",
+  "authorUrl": "https://www.coolapk.com/u/4225416",
+  "originalAuthor": "梨花雨",
+  "originalAuthorUrl": "https://www.coolapk.com/u/25413250",
+  "credit": "（二改） 小目丁衤当，原作：梨花雨",
+  "target": "SCENE N1",
+  "projectUrl": "http://vtools.omarea.com/",
+  "features": {
+    "strict": true,
+    "pedestal": true,
+    "fas": true,
+    "reboot": false,
+    "limiter": true
+  },
+  "files": [
+    "_apps.json",
+    "_games.json",
+    "ddr_mapping.conf",
+    "powercfg.sh",
+    "profile.json"
+  ],
+  "name": "小目丁衤当二改"
+}

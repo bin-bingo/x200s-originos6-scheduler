@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#eef2f8">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#070b12">
+  <meta name="description" content="天玑9400+ 调度控制台 · OriginOS 6 · v2.4 离线 WebUI">
+  <title>天玑9400+ 调度控制台 · OriginOS 6 · v2.4</title>
+  <link rel="stylesheet" href="app.css">
+  <script defer src="state-client.js"></script>
+  <script defer src="api.js"></script>
+  <script defer src="chart.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar" aria-label="控制台顶栏">
+      <div class="topbar-row">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="7" y="7" width="10" height="10" rx="2"></rect>
+              <path d="M9 1v3M15 1v3M9 20v3M15 20v3M1 9h3M1 15h3M20 9h3M20 15h3"></path>
+              <rect x="10" y="10" width="4" height="4" rx="1" fill="currentColor" stroke="none"></rect>
+            </svg>
+          </span>
+          <div class="brand-text">
+            <h1>天玑9400+ 调度控制台</h1>
+            <p class="brand-sub">OriginOS 6 · v2.4 · 二改信息</p>
+          </div>
+        </div>
+        <span class="env-badge preview" id="envBadge"><span class="dot" aria-hidden="true"></span><span id="envBadgeText">桌面预览</span></span>
+      </div>
+      <div class="top-badges" id="statusBadges" aria-label="实时状态摘要">
+        <span class="status-chip" id="phaseBadge">守护状态 --</span>
+        <span class="status-chip" id="engineBadge">引擎 --</span>
+        <span class="status-chip pkg" id="foregroundBadge">前台 --</span>
+        <span class="status-chip ok" id="cameraBadge" hidden>相机增强中</span>
+        <span class="status-chip warn" id="recordingBadge" hidden>后台记录中</span>
+      </div>
+    </header>
+
+    <div class="preview-banner" id="previewBanner" role="status">
+      <span class="preview-icon" aria-hidden="true">i</span>
+      <div class="preview-copy">
+        <strong>桌面预览 · 未连接设备</strong>
+        <span>真实静态结构与策略上限 · 实时指标均为 -- · 不发起设备请求</span>
+      </div>
+    </div>
+
+    <main id="main">
+      <section class="page" id="page-overview" role="tabpanel" aria-labelledby="tab-overview">
+        <div class="page-heading">
+          <h2>运行概览</h2>
+          <div class="heading-meta"><span class="live-dot" id="ovLiveDot" aria-hidden="true"></span><span id="ovUpdated">等待状态</span></div>
+        </div>
+
+        <div class="notice error" id="ovError" role="alert" hidden></div>
+        <div class="notice warn" id="ovPhaseNotice" role="status" hidden></div>
+
+        <article class="card power-card">
+          <div class="card-head">
+            <div>
+              <h3>电池功率估算</h3>
+              <p>电池端估算 · 非外接功率计 · 每 2 秒刷新</p>
+            </div>
+            <span class="pill" id="ovPhasePill">--</span>
+          </div>
+          <div class="power-main">
+            <span class="power-value" id="ovPower">--</span>
+            <span class="direction-badge" id="ovPowerDir">--</span>
+          </div>
+          <p class="power-sign-note">放电为负 · 充电为正</p>
+          <div class="fact-strip">
+            <div class="fact">
+              <span>电压</span>
+              <strong id="ovVoltage">--</strong>
+            </div>
+            <div class="fact">
+              <span>电流幅值</span>
+              <strong id="ovCurrent">--</strong>
+            </div>
+            <div class="fact">
+              <span>电池电量</span>
+              <strong id="ovCapacity">--</strong>
+            </div>
+          </div>
+          <div class="temp-facts">
+            <div class="temp-fact">
+              <span>电池温度</span>
+              <strong id="ovBatteryTemp">--</strong>
+              <small class="raw" id="ovBatteryTempRaw"></small>
+            </div>
+            <div class="temp-fact">
+              <span>SoC 温度</span>
+              <strong id="ovSocTemp">--</strong>
+              <small class="raw" id="ovSocTempRaw"></small>
+            </div>
+            <div class="temp-fact">
+              <span>充放电状态</span>
+              <strong id="ovDirection">--</strong>
+            </div>
+          </div>
+        </article>
+
+        <article class="card cpu-card">
+          <div class="card-head">
+            <div>
+              <h3>CPU 八核实时状态</h3>
+              <p>逐核在线 / 当前频率 / min–max</p>
+            </div>
+            <span class="pill" id="ovCpuOnline">在线 -- / 8</span>
+          </div>
+          <div class="core-grid" id="coreGrid"></div>
+        </article>
+
+        <article class="card">
+          <div class="card-head">
+            <div>
+              <h3>内存与平台</h3>
+              <p>DDR、GPU、cpuset 与 RSC 节点按设备读回展示。</p>
+            </div>
+            <span class="pill" id="ovEnginePill">引擎 --</span>
+          </div>
+          <div class="kv-grid">
+            <div class="kv">
+              <span class="kv-label">运行内存</span>
+              <strong id="ovRam">--</strong>
+              <small id="ovRamSub"></small>
+            </div>
+            <div class="kv">
+              <span class="kv-label">Swap</span>
+              <strong id="ovSwap">--</strong>
+              <small id="ovSwapSub"></small>
+            </div>
+            <div class="kv">
+              <span class="kv-label">DDR 当前</span>
+              <strong id="ovDdr">--</strong>
+            </div>
+            <div class="kv">
+              <span class="kv-label">GPU 索引 / 当前</span>
+              <strong id="ovGpu">--</strong>
+            </div>
+          </div>
+          <div class="subblock">
+            <h4>CPUSET</h4>
+            <div class="mini-grid">
+              <div class="mini-kv"><span>topApp</span><strong id="ovCpusetTop">--</strong></div>
+              <div class="mini-kv"><span>foreground</span><strong id="ovCpusetFg">--</strong></div>
+              <div class="mini-kv"><span>systemBackground</span><strong id="ovCpusetSystemBg">--</strong></div>
+              <div class="mini-kv"><span>background</span><strong id="ovCpusetBg">--</strong></div>
+            </div>
+          </div>
+          <div class="subblock">
+            <h4>RSC 频点锁</h4>
+            <div class="mini-grid three">
+              <div class="mini-kv"><span>flaBreak</span><strong id="ovRscBreak">--</strong></div>
+              <div class="mini-kv"><span>flaFreqLock</span><strong id="ovRscLock">--</strong></div>
+              <div class="mini-kv"><span>freqMax</span><strong id="ovRscMax">--</strong></div>
+            </div>
+          </div>
+          <div class="subblock">
+            <h4>约束 constraints</h4>
+            <div class="tag-list" id="ovConstraints"><span class="muted">--</span></div>
+          </div>
+          <div class="subblock">
+            <h4>警告 warnings</h4>
+            <ul class="warning-list" id="ovWarnings"><li class="muted">--</li></ul>
+          </div>
+        </article>
+
+        <details class="card logs-card" id="logsDetails">
+          <summary>
+            <span>
+              <strong>运行日志</strong>
+              <small>只读 · 折叠显示 · 最多末 200 行</small>
+            </span>
+            <span class="summary-chevron" aria-hidden="true"></span>
+          </summary>
+          <div class="logs-body">
+            <div class="logs-tools">
+              <button class="btn secondary" id="logsBtn" type="button">读取日志</button>
+              <span class="logs-status" id="logsStatus">末 200 行，只读</span>
+            </div>
+            <pre class="log-pre" id="logsBox" aria-live="off">展开后点击「读取日志」查看设备返回的最后 200 行。</pre>
+          </div>
+        </details>
+
+        <footer class="credit-footer" aria-label="作者署名">
+          <span>二改 <a href="https://www.coolapk.com/u/4225416" target="_blank" rel="noopener noreferrer">小目丁衤当</a></span>
+          <span class="sep" aria-hidden="true">·</span>
+          <span>原作 <a href="https://www.coolapk.com/u/25413250" target="_blank" rel="noopener noreferrer">梨花雨</a></span>
+          <span class="sep" aria-hidden="true">·</span>
+          <a href="https://www.coolapk.com/u/4225416" target="_blank" rel="noopener noreferrer">酷安主页 ↗</a>
+        </footer>
+      </section>
+
+      <section class="page" id="page-schedule" role="tabpanel" aria-labelledby="tab-schedule" hidden>
+        <div class="page-heading">
+          <h2>调度策略</h2>
+          <div class="heading-meta"><span id="scheduleUpdated">设备读回为准</span></div>
+        </div>
+
+        <div class="notice error" id="scheduleError" role="alert" hidden></div>
+        <div class="notice lock" id="cameraLockBanner" role="status" hidden>
+          <strong>白名单接管中</strong>
+          <span>相机 / 相册增强正在生效，切核与写入操作已停用；退出白名单应用后恢复。</span>
+        </div>
+
+        <article class="card modes-card">
+          <div class="card-head">
+            <div>
+              <h3>全局模式</h3>
+              <p>真实策略上限 · 点击卡片设为全局</p>
+            </div>
+          </div>
+          <div class="scope-row">
+            <div class="scope-box">
+              <span>全局模式 · globalMode</span>
+              <strong id="globalModeText">--</strong>
+            </div>
+            <div class="scope-box effective">
+              <span>实际作用域 · effectiveMode</span>
+              <strong id="effectiveModeText">--</strong>
+              <small id="effectiveBaseText"></small>
+            </div>
+          </div>
+          <div class="mode-grid" id="modeGrid"></div>
+          <p class="helper">上限来自真实策略；实际频率以概览读回为准，不把 frequency-state 当作全局模式。</p>
+        </article>
+
+        <article class="card">
+          <div class="card-head">
+            <div>
+              <h3>CPU 6 / 7 独立开关</h3>
+              <p>各自维护 pending，写入后按读回 online 更新。</p>
+            </div>
+          </div>
+          <div class="core-switch-list">
+            <div class="core-switch-row" id="cpu6Row">
+              <div class="core-switch-copy">
+                <strong>CPU 6</strong>
+                <span class="switch-state" id="cpu6State">--</span>
+              </div>
+              <button class="switch-btn" id="cpu6Toggle" type="button" role="switch" aria-checked="false" disabled>--</button>
+            </div>
+            <div class="core-switch-row" id="cpu7Row">
+              <div class="core-switch-copy">
+                <strong>CPU 7</strong>
+                <span class="switch-state" id="cpu7State">--</span>
+              </div>
+              <button class="switch-btn" id="cpu7Toggle" type="button" role="switch" aria-checked="false" disabled>--</button>
+            </div>
+          </div>
+          <p class="helper">请求在途时按钮禁用，不重复提交；有效白名单接管期间停用切核与写入，避免与 Scene 守护竞争。</p>
+        </article>
+
+        <article class="card actions-card">
+          <div class="actions-head">
+            <h3>快捷操作</h3>
+            <span class="head-note">刷新立即读回</span>
+          </div>
+          <div class="action-grid">
+            <button class="btn secondary" id="scheduleRefreshBtn" type="button">立即刷新</button>
+            <button class="btn primary" id="reapplyBtn" type="button">重新应用守护</button>
+            <a class="btn secondary" href="https://www.coolapk.com/u/4225416" target="_blank" rel="noopener noreferrer">酷安主页 ↗</a>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="card-head">
+            <div>
+              <h3>相机 / 相册白名单部署</h3>
+              <p>模块配置持久化 · 默认开启</p>
+            </div>
+            <span class="pill" id="whitelistPill">默认启用</span>
+          </div>
+          <p class="helper" id="whitelistHelp">白名单由模块配置持久化，默认启用；桌面预览不提供本地假开关，实际部署状态以设备读回为准。</p>
+        </article>
+
+        <article class="card special-card">
+          <div class="card-head">
+            <div>
+              <h3>专项规则状态</h3>
+              <p>相机增强、功耗记录与线程规则沿用既有策略，本页不改写。</p>
+            </div>
+          </div>
+          <div class="special-list">
+            <div class="special-row"><span>相机增强</span><strong id="specialCamera">--</strong></div>
+            <div class="special-row"><span>白名单包</span><strong id="specialCameraPkgs">--</strong></div>
+            <div class="special-row"><span>后台功耗记录</span><strong id="specialPower">--</strong></div>
+            <div class="special-row"><span>线程规则</span><strong id="specialThreads">22 条 · 保持原样</strong></div>
+          </div>
+        </article>
+      </section>
+
+      <section class="page" id="page-apps" role="tabpanel" aria-labelledby="tab-apps" hidden>
+        <div class="page-heading">
+          <h2>应用策略</h2>
+          <div class="heading-meta"><span>首次进入加载 · 刷新才重扫</span></div>
+        </div>
+
+        <div class="notice error" id="appsError" role="alert" hidden></div>
+        <div class="notice lock" id="appsNotice" role="status" hidden></div>
+
+        <article class="card apps-toolbar">
+          <div class="apps-controls">
+            <label class="search-box" for="appSearch">
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="7"></circle>
+                <path d="m20 20-3.6-3.6"></path>
+              </svg>
+              <input id="appSearch" type="search" placeholder="搜索包名 / 应用名" autocomplete="off" spellcheck="false" enterkeyhint="search" disabled>
+            </label>
+            <button class="btn secondary" id="appsRefreshBtn" type="button" disabled>刷新重扫</button>
+          </div>
+          <div class="filter-row" id="appFilters" role="group" aria-label="应用过滤器">
+            <button class="filter-btn" type="button" data-filter="all" aria-pressed="true">全部 <span class="filter-count" id="countAll">--</span></button>
+            <button class="filter-btn" type="button" data-filter="games" aria-pressed="false">游戏 <span class="filter-count" id="countGames">--</span></button>
+            <button class="filter-btn" type="button" data-filter="configured" aria-pressed="false">已配置 <span class="filter-count" id="countConfigured">--</span></button>
+          </div>
+          <div class="apps-summary">
+            <span id="appsCount">桌面预览 · 未连接</span>
+            <span id="appsModeHint">不发起设备请求</span>
+          </div>
+        </article>
+
+        <div class="app-list" id="appList"></div>
+        <div class="card empty-state" id="appsEmpty">
+          <span class="empty-mark" aria-hidden="true">∅</span>
+          <strong id="appsEmptyTitle">桌面预览 · 应用列表不可用</strong>
+          <p id="appsEmptyBody">连接设备后可读取应用列表；桌面预览不伪造数据，也不发起请求。</p>
+        </div>
+        <div class="load-more-wrap">
+          <button class="btn secondary" id="appsMoreBtn" type="button" hidden>加载更多</button>
+        </div>
+      </section>
+
+      <section class="page" id="page-power" role="tabpanel" aria-labelledby="tab-power" hidden>
+        <div class="page-heading">
+          <h2>功耗与曲线</h2>
+          <div class="heading-meta"><span id="powerUpdated">等待状态</span></div>
+        </div>
+
+        <div class="notice error" id="powerError" role="alert" hidden></div>
+
+        <article class="card power-card power-live-card">
+          <div class="card-head">
+            <div>
+              <h3>实时功率估算</h3>
+              <p>仅本页可见时采样 · 每 2 秒 · 电池端估算</p>
+            </div>
+            <span class="pill" id="pwLivePill">--</span>
+          </div>
+          <div class="power-main">
+            <span class="power-value" id="pwPower">--</span>
+            <span class="direction-badge" id="pwPowerDir">--</span>
+          </div>
+          <p class="power-sign-note">放电为负 · 充电为正 · 离开或隐藏立即停止前台采样</p>
+          <div class="fact-strip">
+            <div class="fact">
+              <span>电压</span>
+              <strong id="pwVoltage">--</strong>
+            </div>
+            <div class="fact">
+              <span>电流幅值</span>
+              <strong id="pwCurrent">--</strong>
+            </div>
+            <div class="fact">
+              <span>电池电量</span>
+              <strong id="pwCapacity">--</strong>
+            </div>
+          </div>
+          <div class="temp-facts">
+            <div class="temp-fact">
+              <span>电池温度</span>
+              <strong id="pwBatteryTemp">--</strong>
+              <small class="raw" id="pwBatteryTempRaw"></small>
+            </div>
+            <div class="temp-fact">
+              <span>SoC 温度</span>
+              <strong id="pwSocTemp">--</strong>
+              <small class="raw" id="pwSocTempRaw"></small>
+            </div>
+            <div class="temp-fact">
+              <span>前台采样</span>
+              <strong id="pwSampling">--</strong>
+            </div>
+          </div>
+        </article>
+
+        <article class="card chart-card">
+          <div class="card-head">
+            <div>
+              <h3>最近 60 点功率幅值</h3>
+              <p>环形缓存最多 60 点，曲线不跨页面伪造样本。</p>
+            </div>
+            <span class="pill" id="chartCount">--</span>
+          </div>
+          <div class="chart-wrap" id="chartWrap">
+            <canvas id="powerChart" width="640" height="440" role="img" aria-label="最近 60 点电池功率幅值曲线"></canvas>
+            <div class="chart-empty" id="chartEmpty">数据不足 · 至少需要 2 个采样点</div>
+          </div>
+          <div class="chart-legend">
+            <span><i class="legend-line" aria-hidden="true"></i>功率幅值</span>
+            <span><i class="legend-line legend-dash" aria-hidden="true"></i>均值</span>
+            <span class="legend-note" id="chartMeanNote">均值 --</span>
+          </div>
+          <p class="helper">纵轴 0 起，最小 4 W；超过后按 1 / 2 / 5 / 10 W 自动扩档。曲线取电池功率幅值，平均值虚线与下方放电统计分开计算。</p>
+        </article>
+
+        <article class="card stats-card">
+          <div class="card-head">
+            <div>
+              <h3>前台样本统计</h3>
+              <p>平均 / 峰值 / 谷值仅统计放电样本；不混合充电段。</p>
+            </div>
+          </div>
+          <div class="stats-grid">
+            <div class="stat-box"><span class="label">时长</span><strong id="statDuration">--</strong></div>
+            <div class="stat-box"><span class="label">间隔</span><strong id="statInterval">--</strong></div>
+            <div class="stat-box"><span class="label">样本</span><strong id="statSamples">--</strong></div>
+            <div class="stat-box"><span class="label">平均放电</span><strong id="statAvg">--</strong></div>
+            <div class="stat-box"><span class="label">峰值放电</span><strong id="statPeak">--</strong></div>
+            <div class="stat-box"><span class="label">谷值放电</span><strong id="statValley">--</strong></div>
+            <div class="stat-box"><span class="label">最高温</span><strong id="statMaxTemp">--</strong></div>
+            <div class="stat-box runtime"><span class="label">粗估续航</span><strong id="statRuntime">--</strong></div>
+          </div>
+          <p class="helper" id="runtimeHelp">续航按设计容量与额定电压粗估，优先使用 health charge_full 修正；缺少容量、当前非放电段或平均放电低于 0.05 W 时显示 --。</p>
+        </article>
+
+        <article class="card recorder-card">
+          <div class="card-head">
+            <div>
+              <h3>后台记录</h3>
+              <p>仅点击开始后由设备后台记录；软重启后不自动恢复，不持 wakelock。</p>
+            </div>
+            <span class="pill" id="recordStatePill">--</span>
+          </div>
+          <div class="record-summary">
+            <div class="mini-kv"><span>记录状态</span><strong id="recordStateText">--</strong></div>
+            <div class="mini-kv"><span>已记录样本</span><strong id="recordCount">--</strong></div>
+          </div>
+          <div class="field-row">
+            <label class="field-label" for="recordInterval">
+              <strong>记录间隔</strong>
+              <small>1 / 2 / 5 秒 · 默认 2 秒；记录中不可切换</small>
+            </label>
+            <select id="recordInterval" disabled>
+              <option value="1">1 秒</option>
+              <option value="2" selected>2 秒</option>
+              <option value="5">5 秒</option>
+            </select>
+          </div>
+          <div class="notice error" id="recordError" role="alert" hidden></div>
+          <div class="record-actions">
+            <button class="btn primary" id="recordStartBtn" type="button" disabled>开始记录</button>
+            <button class="btn secondary" id="recordStopBtn" type="button" disabled>停止记录</button>
+            <button class="btn secondary" id="recordReadBtn" type="button" disabled>读取 CSV</button>
+            <button class="btn danger-outline" id="recordClearBtn" type="button" disabled>清空记录</button>
+          </div>
+          <div class="record-read" id="recordReadWrap" hidden>
+            <div class="record-read-head">
+              <strong>CSV 读取结果</strong>
+              <span id="recordReadSummary"></span>
+            </div>
+            <pre class="log-pre" id="recordReadBox" aria-live="off"></pre>
+          </div>
+          <p class="helper">后台记录与前台 60 点曲线互相独立。CSV 含表头，末尾不完整或损坏行会自动跳过；清空仅允许在停止状态执行。</p>
+        </article>
+
+        <p class="footnote">离线 WebUI · 天玑9400+ 调度控制台 v2.4 · 二改作者 小目丁衤当 · 原作 梨花雨</p>
+      </section>
+    </main>
+
+    <nav class="tabbar" role="tablist" aria-label="主导航">
+      <button class="tab-btn active" id="tab-overview" type="button" role="tab" aria-selected="true" aria-controls="page-overview" data-tab="overview" tabindex="0">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.6"></rect><rect x="14" y="3" width="7" height="7" rx="1.6"></rect><rect x="3" y="14" width="7" height="7" rx="1.6"></rect><rect x="14" y="14" width="7" height="7" rx="1.6"></rect></svg>
+        <span>概览</span>
+      </button>
+      <button class="tab-btn" id="tab-schedule" type="button" role="tab" aria-selected="false" aria-controls="page-schedule" data-tab="schedule" tabindex="-1">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"></path><circle cx="16" cy="7" r="2"></circle><circle cx="8" cy="17" r="2"></circle></svg>
+        <span>调度</span>
+      </button>
+      <button class="tab-btn" id="tab-apps" type="button" role="tab" aria-selected="false" aria-controls="page-apps" data-tab="apps" tabindex="-1">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"></rect><rect x="14" y="3" width="7" height="7" rx="2"></rect><rect x="3" y="14" width="7" height="7" rx="2"></rect><path d="M14 16h7M17.5 12.5v7"></path></svg>
+        <span>应用</span>
+      </button>
+      <button class="tab-btn" id="tab-power" type="button" role="tab" aria-selected="false" aria-controls="page-power" data-tab="power" tabindex="-1">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4.5 13.5H11L10 22l8.5-11.5H12L13 2z"></path></svg>
+        <span>功耗</span>
+      </button>
+    </nav>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+</body>
+</html>

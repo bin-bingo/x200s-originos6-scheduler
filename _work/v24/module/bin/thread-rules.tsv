@@ -1,0 +1,201 @@
+P	com.kurogame.mingchao	1
+P	com.kurogame.wutheringwaves.global	1
+G	1	main	3f	
+G	1	heaviest	80	GameThread
+G	1	heavy	40	RenderThread
+G	1	other	7f	
+C	1	80	mali-compile
+C	1	f0	FChunk
+C	1	f0	BinPatch
+C	1	70	RHIThread
+C	1	f	Pool
+C	1	f	TAsync
+C	1	f	mali-cpu
+C	1	f	V8
+C	1	f	Backgro
+P	com.miHoYo.Yuanshen	2
+P	com.miHoYo.ys.mi	2
+P	com.miHoYo.ys.bilibili	2
+P	com.miHoYo.GenshinImpact	2
+G	2	heaviest	80	UnityMain
+G	2	heavy	40	UnityGfx
+G	2	other	3f	
+C	2	ff	IL2CPP
+C	2	f0	Download
+C	2	30	UnityMultiRende
+C	2	30	Worker Thread
+C	2	30	UnityPreload
+C	2	30	UnityChoreo
+C	2	3f	FMOD
+C	2	3f	UnityChoreograp
+C	2	3f	NativeThread
+P	com.miHoYo.hkrpg	3
+P	com.miHoYo.hkrpg.bilibili	3
+P	com.HoYoverse.hkrpgoversea	3
+G	3	heaviest	80	UnityMain
+G	3	heavy	40	UnityGfx
+G	3	other	3f	
+C	3	30	NativeThread
+C	3	30	Job.Worker
+P	com.tencent.tmgp.sgame	4
+P	com.tencent.tmgp.sgamece	4
+P	com.garena.game.kgtw	4
+P	com.tencent.lolm	4
+G	4	heaviest	80	UnityMain
+G	4	heavy	40	UnityGfx;Thread-
+G	4	other	3f	
+C	4	f0	UnityPreload
+C	4	f0	IL2CPP
+C	4	f0	btm_
+C	4	30	GfxRender
+C	4	30	CoreThread
+C	4	30	Apollo-
+C	4	30	NativeThread
+C	4	30	UnityChoreo
+C	4	30	Worker Thread
+C	4	30	Job.worker
+P	com.tencent.tmgp.pubgmhd	5
+P	com.tencent.tmgp.pubgmhdce	5
+G	5	heaviest	80	Thread-
+G	5	heavy	70	RHIThread
+G	5	other	7f	
+C	5	70	RenderThread
+C	5	70	TaskGraphNP
+C	5	70	MainThread
+P	com.pubg.imobile	6
+P	com.pubg.krmobile	6
+P	com.tencent.ig	6
+P	com.rekoo.pubgm	6
+G	6	heaviest	80	UEGameThread;Thread-
+G	6	other	3f	
+C	6	80	UEGameThread
+C	6	78	RenderThread
+C	6	78	MainThread
+C	6	78	RHIThread
+C	6	78	TaskGraph
+C	6	78	NativeThread
+P	com.tencent.tmgp.speedmobile	7
+P	com.garena.game.fctw	7
+G	7	heaviest	80	UnityMain
+G	7	heavy	40	UnityGfx;Thread-
+G	7	other	3f	
+C	7	80	IL2CPP
+C	7	30	UnityGfxRender
+C	7	30	UnityChoreograp
+C	7	30	mhp.speedmobile
+C	7	30	GThreadManager
+P	com.tencent.tmgp.dfm	8
+G	8	heaviest	80	RenderThread
+G	8	heavy	40	GameThread
+G	8	other	3e	
+C	8	30	TaskGraph
+C	8	30	MainThread
+P	com.dw.h5yvzr.yt	9
+P	com.pwrd.hotta.laohu	9
+P	com.hottagames.hotta.bilibili	9
+P	com.hottagames.hotta.mi	9
+G	9	heaviest	80	GameThread
+G	9	other	ff	
+C	9	70	RenderThread
+C	9	70	RHIThread
+P	com.activision.callofduty.warzone	10
+G	10	heaviest	80	Main
+G	10	heavy	40	Backend
+G	10	other	3f	
+C	10	30	Worker
+P	com.epicgames.fortnite	11
+G	11	heaviest	80	GameThread
+G	11	heavy	70	RHIThread
+G	11	other	7f	
+C	11	7f	AudioMi
+C	11	7f	Foreground
+C	11	7f	Background
+P	com.netease.l22	12
+P	com.netease.l22.mi	12
+G	12	main	30	
+G	12	heaviest	80	UnityMain
+G	12	heavy	40	UnityGfx;Thread-
+G	12	other	3f	
+C	12	30	Unity
+C	12	30	Thread-
+C	12	30	NativeThread
+C	12	30	Loading
+P	com.tencent.tmgp.gnyx	13
+G	13	heaviest	80	Thread-
+G	13	heavy	40	RHIThread
+G	13	other	3f	
+C	13	30	Render
+P	com.taobao.idlefish	14
+A	14	main	70
+A	14	render	f0
+A	14	other	7f
+P	com.tencent.mobileqq	15
+P	com.tencent.qqlive	15
+P	tv.danmaku.bili	15
+P	com.taobao.idlefish	15
+P	com.taobao.taobao	15
+P	com.jingdong.app.mall	15
+P	com.tencent.news	15
+P	com.sina.weibo	15
+P	com.baidu.tieba	15
+P	com.miui.player	15
+P	com.tencent.mm	15
+P	com.miui.notes	15
+P	com.sankuai.meituan	15
+P	com.android.vending	15
+P	com.vivo.browser	15
+P	com.vivo.gallery	15
+P	com.vivo.notes	15
+P	com.android.bbkmusic	15
+P	com.bbk.appstore	15
+A	15	main	80
+A	15	render	70
+A	15	other	7f
+P	com.coolapk.market	16
+A	16	main	70
+A	16	render	80
+A	16	other	7f
+P	com.idreamsky.klbqm	17
+G	17	heaviest	80	Thread-
+G	17	heavy	40	Render
+G	17	other	3f	
+P	com.bandainamcoent.idolmaster_gakuen	18
+G	18	heaviest	80	UnityMain
+G	18	heavy	40	UnityGfx;Thread-
+G	18	other	3f	
+C	18	70	Thread-
+C	18	70	Job.
+P	com.bilibili.star.bili	19
+P	jp.co.craftegg.band	19
+P	net.gamon.bdTW	19
+P	com.bushiroad.en.bangdreamgbp	19
+P	com.hermes.mk	19
+P	com.hermes.mk.bilibili	19
+P	com.sega.pjsekai	19
+P	com.hermes.mk.asia	19
+G	19	heaviest	80	UnityMain
+G	19	heavy	70	UnityGfx
+G	19	other	7f	
+C	19	70	Job.
+P	com.hypergryph.endfield	20
+G	20	heaviest	80	UnityMain
+G	20	heavy	70	UnityGfx
+G	20	other	7f	
+C	20	70	Job.
+P	com.ss.android.ugc.aweme	21
+P	com.ss.android.ugc.aweme.lite	21
+P	com.ss.android.ugc.aweme.mobile	21
+P	com.ss.android.ugc.live	21
+P	com.smile.gifmaker	21
+P	com.kuaishou.nebula	21
+P	com.ss.android.article.video	21
+A	21	main	70
+A	21	render	70
+A	21	other	3f
+P	com.netease.cloudmusic	22
+P	com.tencent.qqmusic	22
+P	com.kugou.android	22
+P	com.kugou.android.lite	22
+A	22	main	3f
+A	22	render	3f
+A	22	other	f

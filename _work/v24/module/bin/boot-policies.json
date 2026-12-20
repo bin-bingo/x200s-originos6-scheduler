@@ -1,0 +1,250 @@
+{
+  "Modes": {
+    "powersave:app": {
+      "Min": [
+        "339000",
+        "622000",
+        "798000"
+      ],
+      "Max": [
+        "1400000",
+        "1300000",
+        "1400000"
+      ],
+      "GPU": "36",
+      "DDR": "754000000",
+      "Groups": [
+        "0-3",
+        "0-3",
+        "0-5",
+        "0-5,7"
+      ]
+    },
+    "powersave:game": {
+      "Min": [
+        "400000",
+        "622000",
+        "798000"
+      ],
+      "Max": [
+        "1400000",
+        "1800000",
+        "2000000"
+      ],
+      "GPU": "5",
+      "DDR": "754000000",
+      "Groups": [
+        "0-3",
+        "0-3",
+        "0-5",
+        "0-5"
+      ]
+    },
+    "balance:app": {
+      "Min": [
+        "339000",
+        "622000",
+        "798000"
+      ],
+      "Max": [
+        "1800000",
+        "2100000",
+        "2100000"
+      ],
+      "GPU": "24",
+      "DDR": "754000000",
+      "Groups": [
+        "0-3",
+        "0-3",
+        "0-7",
+        "0-7"
+      ]
+    },
+    "balance:game": {
+      "Min": [
+        "500000",
+        "622000",
+        "798000"
+      ],
+      "Max": [
+        "1500000",
+        "2100000",
+        "2300000"
+      ],
+      "GPU": "5",
+      "DDR": "754000000",
+      "Groups": [
+        "0-3",
+        "0-3",
+        "0-5",
+        "0-5"
+      ]
+    },
+    "performance:app": {
+      "Min": [
+        "700000",
+        "800000",
+        "798000"
+      ],
+      "Max": [
+        "2100000",
+        "2500000",
+        "2700000"
+      ],
+      "GPU": "8",
+      "DDR": "2067000000",
+      "Groups": [
+        "0-3",
+        "0-3",
+        "0-7",
+        "0-7"
+      ]
+    },
+    "performance:game": {
+      "Min": [
+        "500000",
+        "622000",
+        "798000"
+      ],
+      "Max": [
+        "1600000",
+        "2500000",
+        "2700000"
+      ],
+      "GPU": "5",
+      "DDR": "754000000",
+      "Groups": [
+        "0-3",
+        "0-3",
+        "0-5",
+        "0-5"
+      ]
+    },
+    "fast:app": {
+      "Min": [
+        "700000",
+        "800000",
+        "798000"
+      ],
+      "Max": [
+        "2200000",
+        "2800000",
+        "3100000"
+      ],
+      "GPU": "6",
+      "DDR": "2067000000",
+      "Groups": [
+        "0-3",
+        "0-3",
+        "0-7",
+        "0-7"
+      ]
+    },
+    "fast:game": {
+      "Min": [
+        "700000",
+        "800000",
+        "798000"
+      ],
+      "Max": [
+        "2100000",
+        "2800000",
+        "3100000"
+      ],
+      "GPU": "5",
+      "DDR": "754000000",
+      "Groups": [
+        "0-3",
+        "0-3",
+        "0-5",
+        "0-5"
+      ]
+    },
+    "pedestal:app": {
+      "Min": [
+        "500000",
+        "1100000",
+        "798000"
+      ],
+      "Max": [
+        "2400000",
+        "3000000",
+        "3200000"
+      ],
+      "GPU": "6",
+      "DDR": "2067000000",
+      "Groups": [
+        "0-3",
+        "0-3",
+        "0-7",
+        "0-7"
+      ]
+    },
+    "pedestal:game": {
+      "Min": [
+        "700000",
+        "800000",
+        "798000"
+      ],
+      "Max": [
+        "2100000",
+        "3200000",
+        "3400000"
+      ],
+      "GPU": "5",
+      "DDR": "754000000",
+      "Groups": [
+        "0-3",
+        "0-3",
+        "0-5",
+        "0-5"
+      ]
+    },
+    "powersave:inactive": {
+      "Min": [
+        "339000",
+        "622000",
+        "798000"
+      ],
+      "Max": [
+        "1100000",
+        "1100000",
+        "1000000"
+      ],
+      "GPU": "42",
+      "DDR": "754000000",
+      "Groups": [
+        "0-3",
+        "0-3",
+        "0-5",
+        "0-5"
+      ]
+    }
+  },
+  "Games": [
+    "com.garena.game.fctw",
+    "com.garena.game.kgtw",
+    "com.levelinfinite.sgameGlobal.midaspay",
+    "com.miHoYo.GenshinImpact",
+    "com.miHoYo.Yuanshen",
+    "com.miHoYo.ys.bilibili",
+    "com.miHoYo.ys.mi",
+    "com.netease.dwrg",
+    "com.netease.dwrg.mi",
+    "com.netease.dwrg.nearme.gamecenter",
+    "com.netease.moba.aligames",
+    "com.pubg.imobile",
+    "com.tencent.ig",
+    "com.tencent.lolm",
+    "com.tencent.tmgp.dfm",
+    "com.tencent.tmgp.pubgmhd",
+    "com.tencent.tmgp.pubgmhdce",
+    "com.tencent.tmgp.sgame",
+    "com.tencent.tmgp.speedmobile",
+    "com.xiaoji.gamesirnsemulator",
+    "org.ppsspp.ppsspp",
+    "org.ppsspp.ppssppgold",
+    "skyline.emu",
+    "xyz.aethersx2.android"
+  ]
+}

@@ -1,0 +1,533 @@
+{
+  "schema": 1,
+  "version": "v2.4.1",
+  "device": "d9400+/x200s",
+  "source": "policy_d9400.json",
+  "defaultMode": "balance",
+  "order": [
+    "powersave",
+    "balance",
+    "performance",
+    "fast",
+    "pedestal"
+  ],
+  "uiModes": [
+    "powersave",
+    "balance",
+    "performance",
+    "fast"
+  ],
+  "hiddenModes": [
+    "pedestal"
+  ],
+  "modes": {
+    "powersave": {
+      "id": "powersave",
+      "label": "省电",
+      "description": "限制中核、超大核与 GPU 上限并关闭 CPU6，优先延长续航。",
+      "usage": "延长续航",
+      "hidden": false,
+      "order": 0,
+      "minKHz": [
+        339000,
+        622000,
+        798000
+      ],
+      "maxKHz": [
+        1400000,
+        1300000,
+        1400000
+      ],
+      "gpuIndex": 36,
+      "gpuMHz": 676,
+      "ddrHz": 754000000,
+      "eas": [
+        6,
+        4,
+        4
+      ],
+      "topApp": "0-5,7",
+      "foreground": "0-5",
+      "background": "0-3",
+      "systemBackground": "0-3",
+      "cpu6Online": false,
+      "cpu7Online": true,
+      "coresNote": "CPU6 关 · CPU7 开 · 中簇 2 核",
+      "display": {
+        "label": "省电",
+        "cpu": "1.40 / 1.30 / 1.40 GHz",
+        "cpuClusters": [
+          {
+            "policy": "policy0",
+            "label": "A720 能效",
+            "maxKHz": 1400000,
+            "maxGHz": "1.40"
+          },
+          {
+            "policy": "policy4",
+            "label": "X4 性能",
+            "maxKHz": 1300000,
+            "maxGHz": "1.30"
+          },
+          {
+            "policy": "policy7",
+            "label": "X925 超大",
+            "maxKHz": 1400000,
+            "maxGHz": "1.40"
+          }
+        ],
+        "gpu": "#36 · 676 MHz",
+        "ddr": "754 MHz",
+        "eas": "6 / 4 / 4",
+        "summary": "CPU 1.40 / 1.30 / 1.40 GHz · GPU #36 · 676 MHz · DDR 754 MHz"
+      }
+    },
+    "balance": {
+      "id": "balance",
+      "label": "均衡",
+      "description": "日常默认档，CPU/GPU 与内存带宽均衡，兼顾流畅与功耗。",
+      "usage": "日常使用",
+      "hidden": false,
+      "order": 1,
+      "minKHz": [
+        339000,
+        622000,
+        798000
+      ],
+      "maxKHz": [
+        1800000,
+        2100000,
+        2100000
+      ],
+      "gpuIndex": 24,
+      "gpuMHz": 988,
+      "ddrHz": 754000000,
+      "eas": [
+        12,
+        10,
+        10
+      ],
+      "topApp": "0-7",
+      "foreground": "0-7",
+      "background": "0-3",
+      "systemBackground": "0-3",
+      "cpu6Online": true,
+      "cpu7Online": true,
+      "coresNote": "CPU6/7 开 · 8 核在线",
+      "display": {
+        "label": "均衡",
+        "cpu": "1.80 / 2.10 / 2.10 GHz",
+        "cpuClusters": [
+          {
+            "policy": "policy0",
+            "label": "A720 能效",
+            "maxKHz": 1800000,
+            "maxGHz": "1.80"
+          },
+          {
+            "policy": "policy4",
+            "label": "X4 性能",
+            "maxKHz": 2100000,
+            "maxGHz": "2.10"
+          },
+          {
+            "policy": "policy7",
+            "label": "X925 超大",
+            "maxKHz": 2100000,
+            "maxGHz": "2.10"
+          }
+        ],
+        "gpu": "#24 · 988 MHz",
+        "ddr": "754 MHz",
+        "eas": "12 / 10 / 10",
+        "summary": "CPU 1.80 / 2.10 / 2.10 GHz · GPU #24 · 988 MHz · DDR 754 MHz"
+      }
+    },
+    "performance": {
+      "id": "performance",
+      "label": "性能",
+      "description": "提高中核、超大核与 GPU 上限，适合重载应用与游戏。",
+      "usage": "重载与游戏",
+      "hidden": false,
+      "order": 2,
+      "minKHz": [
+        700000,
+        800000,
+        798000
+      ],
+      "maxKHz": [
+        2100000,
+        2500000,
+        2700000
+      ],
+      "gpuIndex": 8,
+      "gpuMHz": 1404,
+      "ddrHz": 2067000000,
+      "eas": [
+        24,
+        22,
+        22
+      ],
+      "topApp": "0-7",
+      "foreground": "0-7",
+      "background": "0-3",
+      "systemBackground": "0-3",
+      "cpu6Online": true,
+      "cpu7Online": true,
+      "coresNote": "CPU6/7 开 · 8 核在线",
+      "display": {
+        "label": "性能",
+        "cpu": "2.10 / 2.50 / 2.70 GHz",
+        "cpuClusters": [
+          {
+            "policy": "policy0",
+            "label": "A720 能效",
+            "maxKHz": 2100000,
+            "maxGHz": "2.10"
+          },
+          {
+            "policy": "policy4",
+            "label": "X4 性能",
+            "maxKHz": 2500000,
+            "maxGHz": "2.50"
+          },
+          {
+            "policy": "policy7",
+            "label": "X925 超大",
+            "maxKHz": 2700000,
+            "maxGHz": "2.70"
+          }
+        ],
+        "gpu": "#8 · 1404 MHz",
+        "ddr": "2067 MHz",
+        "eas": "24 / 22 / 22",
+        "summary": "CPU 2.10 / 2.50 / 2.70 GHz · GPU #8 · 1404 MHz · DDR 2067 MHz"
+      }
+    },
+    "fast": {
+      "id": "fast",
+      "label": "极速",
+      "description": "进一步放宽 CPU、GPU 与 DDR 上限，适合短时峰值性能。",
+      "usage": "短时峰值",
+      "hidden": false,
+      "order": 3,
+      "minKHz": [
+        700000,
+        800000,
+        798000
+      ],
+      "maxKHz": [
+        2200000,
+        2800000,
+        3100000
+      ],
+      "gpuIndex": 6,
+      "gpuMHz": 1456,
+      "ddrHz": 2067000000,
+      "eas": [
+        25,
+        25,
+        25
+      ],
+      "topApp": "0-7",
+      "foreground": "0-7",
+      "background": "0-3",
+      "systemBackground": "0-3",
+      "cpu6Online": true,
+      "cpu7Online": true,
+      "coresNote": "CPU6/7 开 · 8 核在线",
+      "display": {
+        "label": "极速",
+        "cpu": "2.20 / 2.80 / 3.10 GHz",
+        "cpuClusters": [
+          {
+            "policy": "policy0",
+            "label": "A720 能效",
+            "maxKHz": 2200000,
+            "maxGHz": "2.20"
+          },
+          {
+            "policy": "policy4",
+            "label": "X4 性能",
+            "maxKHz": 2800000,
+            "maxGHz": "2.80"
+          },
+          {
+            "policy": "policy7",
+            "label": "X925 超大",
+            "maxKHz": 3100000,
+            "maxGHz": "3.10"
+          }
+        ],
+        "gpu": "#6 · 1456 MHz",
+        "ddr": "2067 MHz",
+        "eas": "25 / 25 / 25",
+        "summary": "CPU 2.20 / 2.80 / 3.10 GHz · GPU #6 · 1456 MHz · DDR 2067 MHz"
+      }
+    },
+    "pedestal": {
+      "id": "pedestal",
+      "label": "底座",
+      "description": "隐藏底座档（兼容 Scene 第五档），提供最高的持续 CPU/GPU 上限；WebUI 默认不展示。",
+      "usage": "兼容保留",
+      "hidden": true,
+      "order": 4,
+      "minKHz": [
+        500000,
+        1100000,
+        798000
+      ],
+      "maxKHz": [
+        2400000,
+        3000000,
+        3200000
+      ],
+      "gpuIndex": 6,
+      "gpuMHz": 1456,
+      "ddrHz": 2067000000,
+      "eas": [
+        30,
+        30,
+        30
+      ],
+      "topApp": "0-7",
+      "foreground": "0-7",
+      "background": "0-3",
+      "systemBackground": "0-3",
+      "cpu6Online": true,
+      "cpu7Online": true,
+      "coresNote": "CPU6/7 开 · 8 核在线",
+      "display": {
+        "label": "底座",
+        "cpu": "2.40 / 3.00 / 3.20 GHz",
+        "cpuClusters": [
+          {
+            "policy": "policy0",
+            "label": "A720 能效",
+            "maxKHz": 2400000,
+            "maxGHz": "2.40"
+          },
+          {
+            "policy": "policy4",
+            "label": "X4 性能",
+            "maxKHz": 3000000,
+            "maxGHz": "3.00"
+          },
+          {
+            "policy": "policy7",
+            "label": "X925 超大",
+            "maxKHz": 3200000,
+            "maxGHz": "3.20"
+          }
+        ],
+        "gpu": "#6 · 1456 MHz",
+        "ddr": "2067 MHz",
+        "eas": "30 / 30 / 30",
+        "summary": "CPU 2.40 / 3.00 / 3.20 GHz · GPU #6 · 1456 MHz · DDR 2067 MHz"
+      }
+    }
+  },
+  "camera": {
+    "preset": "camera_boost",
+    "state": "camera:boost",
+    "frequencyState": "camera:active",
+    "label": "相机增强",
+    "appLabel": "相机/相册增强（省电/均衡临时提升）",
+    "description": "省电/均衡模式下前台为相机或相册时临时全核提频到性能档位；退出相机或灭屏后回到原模式策略。",
+    "usage": "拍照/录像临时增强",
+    "appliesTo": [
+      "powersave",
+      "balance"
+    ],
+    "defaultPackages": [
+      "com.android.camera",
+      "com.vivo.gallery"
+    ],
+    "packagesFile": "bin/camera-packages.conf",
+    "minKHz": [
+      700000,
+      800000,
+      798000
+    ],
+    "maxKHz": [
+      2100000,
+      2500000,
+      2700000
+    ],
+    "gpuIndex": 6,
+    "gpuMHz": 1456,
+    "ddrHz": 2067000000,
+    "eas": [
+      24,
+      22,
+      22
+    ],
+    "cpuset": [
+      "0-3",
+      "0-3",
+      "0-7",
+      "0-7"
+    ],
+    "topApp": "0-7",
+    "foreground": "0-7",
+    "background": "0-3",
+    "systemBackground": "0-3",
+    "display": {
+      "label": "相机增强",
+      "cpu": "2.10 / 2.50 / 2.70 GHz",
+      "cpuClusters": [
+        {
+          "policy": "policy0",
+          "label": "A720 能效",
+          "maxKHz": 2100000,
+          "maxGHz": "2.10"
+        },
+        {
+          "policy": "policy4",
+          "label": "X4 性能",
+          "maxKHz": 2500000,
+          "maxGHz": "2.50"
+        },
+        {
+          "policy": "policy7",
+          "label": "X925 超大",
+          "maxKHz": 2700000,
+          "maxGHz": "2.70"
+        }
+      ],
+      "gpu": "#6 · 1456 MHz",
+      "ddr": "2067 MHz",
+      "eas": "24 / 22 / 22",
+      "summary": "CPU 2.10 / 2.50 / 2.70 GHz · GPU #6 · 1456 MHz · DDR 2067 MHz"
+    }
+  },
+  "shortVideo": {
+    "label": "抖音/短视频省电优化",
+    "packages": [
+      "com.ss.android.ugc.aweme",
+      "com.ss.android.ugc.aweme.lite",
+      "com.ss.android.ugc.aweme.mobile",
+      "com.ss.android.ugc.trill",
+      "com.ss.android.ugc.live",
+      "com.smile.gifmaker",
+      "com.kuaishou.nebula",
+      "com.ss.android.article.video",
+      "com.phoenix.read",
+      "com.baidu.haokan"
+    ],
+    "modes": {
+      "powersave": {
+        "preset": "shortvideo_powersave",
+        "basePreset": "powersave_active",
+        "minKHz": [
+          339000,
+          622000,
+          798000
+        ],
+        "maxKHz": [
+          1300000,
+          1300000,
+          1300000
+        ],
+        "gpuIndex": 38,
+        "gpuMHz": 624,
+        "ddrHz": 754000000,
+        "eas": [
+          5,
+          3,
+          3
+        ],
+        "cpuset": [
+          "0-3",
+          "0-3",
+          "0-5",
+          "0-5"
+        ],
+        "display": {
+          "label": "抖音/短视频省电优化",
+          "cpu": "1.30 / 1.30 / 1.30 GHz",
+          "cpuClusters": [
+            {
+              "policy": "policy0",
+              "label": "A720 能效",
+              "maxKHz": 1300000,
+              "maxGHz": "1.30"
+            },
+            {
+              "policy": "policy4",
+              "label": "X4 性能",
+              "maxKHz": 1300000,
+              "maxGHz": "1.30"
+            },
+            {
+              "policy": "policy7",
+              "label": "X925 超大",
+              "maxKHz": 1300000,
+              "maxGHz": "1.30"
+            }
+          ],
+          "gpu": "#38 · 624 MHz",
+          "ddr": "754 MHz",
+          "eas": "5 / 3 / 3",
+          "summary": "CPU 1.30 / 1.30 / 1.30 GHz · GPU #38 · 624 MHz · DDR 754 MHz"
+        }
+      },
+      "balance": {
+        "preset": "shortvideo_balance",
+        "basePreset": "balance_active",
+        "minKHz": [
+          339000,
+          622000,
+          798000
+        ],
+        "maxKHz": [
+          1500000,
+          1600000,
+          1600000
+        ],
+        "gpuIndex": 30,
+        "gpuMHz": 832,
+        "ddrHz": 754000000,
+        "eas": [
+          9,
+          7,
+          7
+        ],
+        "cpuset": [
+          "0-3",
+          "0-3",
+          "0-5",
+          "0-6"
+        ],
+        "display": {
+          "label": "抖音/短视频省电优化",
+          "cpu": "1.50 / 1.60 / 1.60 GHz",
+          "cpuClusters": [
+            {
+              "policy": "policy0",
+              "label": "A720 能效",
+              "maxKHz": 1500000,
+              "maxGHz": "1.50"
+            },
+            {
+              "policy": "policy4",
+              "label": "X4 性能",
+              "maxKHz": 1600000,
+              "maxGHz": "1.60"
+            },
+            {
+              "policy": "policy7",
+              "label": "X925 超大",
+              "maxKHz": 1600000,
+              "maxGHz": "1.60"
+            }
+          ],
+          "gpu": "#30 · 832 MHz",
+          "ddr": "754 MHz",
+          "eas": "9 / 7 / 7",
+          "summary": "CPU 1.50 / 1.60 / 1.60 GHz · GPU #30 · 832 MHz · DDR 754 MHz"
+        }
+      }
+    }
+  }
+}

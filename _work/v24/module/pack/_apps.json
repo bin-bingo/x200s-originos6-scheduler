@@ -1,0 +1,140 @@
+{
+  "friendly": "一般APP",
+  "modes": [
+    {
+      "mode": [
+        "powersave"
+      ],
+      "state": {
+        "active": [
+          [
+            "$hp_thread_mode",
+            "powersave:app"
+          ],
+          [
+            "@preset",
+            "powersave_active"
+          ]
+        ],
+        "inactive": [
+          [
+            "$hp_thread_mode",
+            "powersave:app"
+          ],
+          [
+            "@preset",
+            "powersave_inactive"
+          ]
+        ]
+      }
+    },
+    {
+      "mode": [
+        "balance"
+      ],
+      "state": {
+        "active": [
+          [
+            "$hp_thread_mode",
+            "balance:app"
+          ],
+          [
+            "@preset",
+            "balance_active"
+          ]
+        ],
+        "inactive": [
+          [
+            "$hp_thread_mode",
+            "balance:app"
+          ],
+          [
+            "@preset",
+            "balance_inactive"
+          ]
+        ]
+      }
+    },
+    {
+      "mode": [
+        "performance"
+      ],
+      "state": {
+        "active": [
+          [
+            "$hp_thread_mode",
+            "performance:app"
+          ],
+          [
+            "@preset",
+            "performance_active"
+          ]
+        ],
+        "inactive": [
+          [
+            "$hp_thread_mode",
+            "performance:app"
+          ],
+          [
+            "@preset",
+            "performance_inactive"
+          ]
+        ]
+      }
+    },
+    {
+      "mode": [
+        "fast"
+      ],
+      "state": {
+        "active": [
+          [
+            "$hp_thread_mode",
+            "fast:app"
+          ],
+          [
+            "@preset",
+            "fast_active"
+          ]
+        ],
+        "inactive": [
+          [
+            "$hp_thread_mode",
+            "fast:app"
+          ],
+          [
+            "@preset",
+            "fast_inactive"
+          ]
+        ]
+      }
+    },
+    {
+      "mode": [
+        "*"
+      ],
+      "state": {
+        "active": [
+          [
+            "$hp_thread_mode",
+            "pedestal:app"
+          ],
+          [
+            "@preset",
+            "pedestal_active"
+          ]
+        ],
+        "inactive": [
+          [
+            "$hp_thread_mode",
+            "pedestal:app"
+          ],
+          [
+            "@preset",
+            "pedestal_inactive"
+          ]
+        ]
+      }
+    }
+  ]
+}
