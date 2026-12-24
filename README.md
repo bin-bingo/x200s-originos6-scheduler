@@ -1,6 +1,10 @@
 # 天玑 9400+ · vivo X200s · OriginOS 6 调度模块
 
-**v2.4.2 GitHub 发布版** · KernelSU / APatch / Magisk 模块 · Android 16 / OriginOS 6
+**v2.4.1.2 安全回退维护版（当前推荐）** · KernelSU / APatch / Magisk 模块 · Android 16 / OriginOS 6
+
+> v2.4.2 的 native backend 线已暂停推荐。当前的推荐版本是 **v2.4.1.2**（v2.4.1 调度 + safe-r3 安全回退层），见下文「v2.4.1.2 安全回退维护版」一节与 [11 发布说明](11_天玑9400+_X200s_OriginOS6_v2.4.1.2_安全回退维护发布说明.md)。
+
+**v2.4.2 GitHub 发布版（历史）** · KernelSU / APatch / Magisk 模块 · Android 16 / OriginOS 6
 
 这是针对 vivo X200s（联发科天玑 9400+，OriginOS 6）的本地调度模块发布页。本仓库只保留**模块主体**和**说明文档**；构建脚本、校验脚本、测试、日志和过程文件只留在本地开发工作区。
 
@@ -55,6 +59,14 @@
 | v2.4 | 五档调度、相机增强、四页离线 WebUI、后台功耗记录 |
 | v2.4.1 | 只改 WebUI 读取架构（只读流 + 单一快照 + StateClient）并补 4 个显示修复；不改调度策略值、相机规则、写语义 |
 | v2.4.2 | native backend 解耦 Scene、温控 governor、退出托管、自定义规则、开发者模式，WebUI 全量接入；真机四档窗口验证 + 退出托管显示/还原窗口修复 |
+| v2.4.1.2 | v2.4.1 调度 + safe-r3 安全回退层：事务化 Scene 备份/校验恢复、模块调度开关、智能策略/策略导入导出、应用页翻页、WebUI 修复（**当前推荐**） |
+
+## v2.4.1.2 安全回退维护版
+
+- 安装包：`天玑9400+_X200s_OriginOS6_v2.4.1.2_小目丁衤当二改.zip` — SHA-256 `9a7a559d6442bef9330bd5c2c5b571a8f5192a810a8978fc88392fa4bbe03025`；2,771,815 B · 67 entries
+- 无作者链接备份：`天玑9400+_X200s_OriginOS6_v2.4.1.2_小目丁衤当二改_nolinks-backup.zip` — SHA-256 `3f1ec46d8278371627b79622c38ac37e94e11688729d3d4faefcc92de3e98069`
+- 相对 v2.4.1：safe-r3 事务化 Scene 备份/校验恢复、模块调度开关（= Scene `dynamic_control`）、智能策略 + 策略导入导出、应用页翻页、boot 闸门与 WebUI 修复。
+- 详见 [11_天玑9400+_X200s_OriginOS6_v2.4.1.2_安全回退维护发布说明.md](11_天玑9400+_X200s_OriginOS6_v2.4.1.2_安全回退维护发布说明.md)。
 
 ## 说明
 
